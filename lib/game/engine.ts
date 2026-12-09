@@ -15,6 +15,7 @@ import {
 } from './arena';
 import * as SFX from './audio';
 import { isHeld, bindLabel } from './bindings';
+import { AI_LOS_INTERVAL, aiMoveDirection, chooseEnemyAiState, updateLastKnownPosition } from './ai';
 import {
   liveSmartCover, chipCover, explodeAt, shotgunBlast, rubbleAt, rubbleSpeedMult,
   updateRubbleOccupancy, clearRubbleAt, forgetRubbleOccupant, findActiveCover,
@@ -1523,6 +1524,7 @@ function handleDuel(gs: GameState, lancer: Enemy) {
 // ============================================================
 function updateEnemies(gs: GameState, dt: number) {
   const p = gs.player;
+  const coverAvailable = gs.solidCover.some(c => c.alive) || liveSmartCover(gs).length > 0;
   for (const e of gs.enemies) {
     if (!e.alive) { if (gs.rubble.length) forgetRubbleOccupant(gs, e.id); continue; }
     if (isBeingDevoured(gs, e)) continue; // held in the jaws: frozen (no AI change for anyone else)
@@ -1535,12 +1537,39 @@ function updateEnemies(gs: GameState, dt: number) {
     const distToPlayer = dist(e, p);
     e.angle = Math.atan2(toPlayer.y, toPlayer.x);
 
+    // Shared AI decision layer: LOS is staggered and capped by the existing
+    // ray helper rather than rebuilt every simulation tick for every enemy.
+    e.losTimer = (e.losTimer ?? 0) - dt;
+    if (e.losTimer <= 0) {
+      e.losTimer = AI_LOS_INTERVAL;
+      const dx = p.x - e.x;
+      const dy = p.y - e.y;
+      const sightLength = Math.hypot(dx, dy);
+      const playerVisible = sightLength <= 0 || !rayBlocked(gs, e.x, e.y, dx / sightLength, dy / sightLength, sightLength);
+      const fireRange = e.type === 'grunt' ? CONFIG.GRUNT.shotRange
+        : e.type === 'lancer' ? CONFIG.LANCER.shotRange
+          : e.type === 'bastion' ? CONFIG.BASTION.shotRange : CONFIG.SWARMER.chargeDistance;
+      const coverDestroyed = gs.coverEvents.length > 0
+        && gs.coverEvents[gs.coverEvents.length - 1].stunnedIds.includes(e.id);
+      updateLastKnownPosition(e, p, playerVisible, dt);
+      e.aiState = chooseEnemyAiState(e, {
+        distanceToPlayer: distToPlayer,
+        playerVisible,
+        coverAvailable,
+        coverDestroyed,
+        inAcid: isInAcid(e.x, e.y, gs.acidPools),
+        playerHealthRatio: p.maxHealth > 0 ? (p.health + p.armour) / (p.maxHealth + CONFIG.PLAYER_ARMOUR_CAP) : 1,
+        fireRange,
+      });
+    }
+    const moveDir = aiMoveDirection(e, p);
+
     switch (e.type) {
       case 'grunt': {
         // Move toward player, stop at shot range
         if (distToPlayer > CONFIG.GRUNT.shotRange * 0.7) {
-          e.x += toPlayer.x * e.speed * dt;
-          e.y += toPlayer.y * e.speed * dt;
+          e.x += moveDir.x * e.speed * dt;
+          e.y += moveDir.y * e.speed * dt;
         }
         // Fire
         e.fireCooldown -= dt;
@@ -1575,8 +1604,8 @@ function updateEnemies(gs: GameState, dt: number) {
           case 'idle': {
             // Move toward player
             if (distToPlayer > CONFIG.LANCER.dashDistance * 0.8) {
-              e.x += toPlayer.x * e.speed * dt;
-              e.y += toPlayer.y * e.speed * dt;
+              e.x += moveDir.x * e.speed * dt;
+              e.y += moveDir.y * e.speed * dt;
             }
             // Fire
             e.fireCooldown -= dt;
@@ -1647,8 +1676,8 @@ function updateEnemies(gs: GameState, dt: number) {
       case 'bastion': {
         // Slow approach
         if (distToPlayer > CONFIG.BASTION.shotRange * 0.6) {
-          e.x += toPlayer.x * e.speed * dt;
-          e.y += toPlayer.y * e.speed * dt;
+          e.x += moveDir.x * e.speed * dt;
+          e.y += moveDir.y * e.speed * dt;
         }
         // Fire
         e.fireCooldown -= dt;

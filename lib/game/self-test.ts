@@ -10,6 +10,7 @@ import {
 import type { Enemy, CoverBlock, RubbleField } from './types';
 import type { EnemyType } from './config';
 import { attachInput } from './input';
+import { ENEMY_AI_CAPABILITIES, chooseEnemyAiState, updateLastKnownPosition } from './ai';
 import {
   blocksHull, blocksCannonLine, integrity, coverHeight, liveSmartCover, rubbleAt, rubbleSpeedMult,
   shotgunBlast, explodeAt, destroySmartCover, updateRubbleOccupancy, forgetRubbleOccupant,
@@ -906,6 +907,33 @@ export function runSelfTests(): TestResult[] {
     const ev = gs.coverEvents.find(e => e.coverId === back.id);
     const ok = using && !back.alive && ev?.cause === 'grapple' && !ev.stunnedIds.includes('player') && p.stunTimer === 0 && gs.grapple?.targetId === tgt.id;
     return { passed: ok, detail: `was using cover=${using}, exit cover destroyed=${!back.alive} (cause ${ev?.cause}), player stun=${p.stunTimer}, pulling to target=${gs.grapple?.targetId === tgt.id}` };
+  });
+
+  test('S4: Shared AI capability registry covers only verified enemy types', () => {
+    const types: EnemyType[] = ['grunt', 'swarmer', 'lancer', 'bastion'];
+    const complete = types.every(type => Object.values(ENEMY_AI_CAPABILITIES[type]).every(value => typeof value === 'boolean'));
+    return { passed: complete, detail: `verified types=${types.join(', ')}; capability rows complete=${complete}` };
+  });
+
+  test('S4: AI state selection handles stun, acid retreat, cover loss, and peek-fire', () => {
+    const e = createEnemy('grunt', 0, 0);
+    const base = { distanceToPlayer: 220, playerVisible: true, coverAvailable: true, coverDestroyed: false, inAcid: false, playerHealthRatio: 1, fireRange: CONFIG.GRUNT.shotRange };
+    const peek = chooseEnemyAiState(e, base);
+    const retreat = chooseEnemyAiState(e, { ...base, inAcid: true });
+    const cover = chooseEnemyAiState(e, { ...base, playerVisible: false, coverDestroyed: true });
+    e.stunTimer = 1;
+    const stunned = chooseEnemyAiState(e, base);
+    const ok = peek === 'peek-fire' && retreat === 'retreat' && cover === 'take-cover' && stunned === 'stunned';
+    return { passed: ok, detail: `peek=${peek}; acid=${retreat}; cover loss=${cover}; stunned=${stunned}` };
+  });
+
+  test('S4: AI last-known position decays after LOS is lost', () => {
+    const e = createEnemy('grunt', 0, 0);
+    updateLastKnownPosition(e, { x: 120, y: 80 }, true, 0);
+    const remembered = e.lastKnownPosition?.x === 120 && e.lastKnownPosition?.y === 80 && (e.lastKnownTimer ?? 0) > 2;
+    updateLastKnownPosition(e, { x: 0, y: 0 }, false, 1);
+    const decayed = e.lastKnownPosition?.x === 120 && (e.lastKnownTimer ?? 0) < 2.5 && (e.lastKnownTimer ?? 0) > 0;
+    return { passed: remembered && decayed, detail: `remembered=${remembered}; timer after 1s unseen=${e.lastKnownTimer?.toFixed(1)}s` };
   });
 
   return results;

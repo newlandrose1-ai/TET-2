@@ -96,6 +96,11 @@ export interface Enemy {
   // Stage 3: breach stun + cover "active use" window (same rules as the player)
   stunTimer?: number;
   lastFireTime?: number;
+  // Stage 4: shared AI decision state and decaying last-known-position memory
+  aiState?: 'advance' | 'take-cover' | 'peek-fire' | 'flank' | 'retreat' | 'stunned';
+  lastKnownPosition?: Vec2;
+  lastKnownTimer?: number;
+  losTimer?: number;
 }
 
 export interface Projectile {
