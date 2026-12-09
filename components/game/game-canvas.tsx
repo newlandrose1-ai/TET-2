@@ -15,6 +15,7 @@ type Screen = 'menu' | 'playing' | 'paused' | 'results';
 type RefProps = {
   getGs: () => GameState | null;
   canvasRef: RefObject<HTMLCanvasElement | null>;
+  onPause?: () => void;
 };
 
 function TouchAimPad({ getGs, canvasRef }: RefProps) {
@@ -49,7 +50,7 @@ function TouchButton({ label, code, getGs }: { label: string; code: string; getG
   return <button className="touch-action" onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}>{label}</button>;
 }
 
-function TouchControls({ getGs, canvasRef }: RefProps) {
+function TouchControls({ getGs, canvasRef, onPause }: RefProps) {
   const move = (code: string) => ({
     onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
       event.preventDefault();
@@ -73,10 +74,13 @@ function TouchControls({ getGs, canvasRef }: RefProps) {
       <TouchButton label="CANNON" code="Mouse0" getGs={getGs} />
       <TouchButton label="SHOTGUN" code="Mouse2" getGs={getGs} />
       <TouchButton label="DASH" code="Space" getGs={getGs} />
+      <TouchButton label="LONG DASH" code="ShiftLeft" getGs={getGs} />
       <TouchButton label="DEVOUR / CHEW" code="KeyE" getGs={getGs} />
       <TouchButton label="BLADE" code="KeyQ" getGs={getGs} />
+      <TouchButton label="MELEE" code="KeyF" getGs={getGs} />
       <TouchButton label="GRAPPLE" code="KeyG" getGs={getGs} />
     </div>
+    <button className="touch-pause" onPointerDown={(event) => { event.preventDefault(); onPause?.(); }}>PAUSE</button>
   </div>;
 }
 
@@ -96,12 +100,37 @@ export default function GameCanvas() {
   const [hapticsEnabled, setHapticsState] = useState(isHapticsEnabled());
   const [feedbackSettings, setFeedbackSettings] = useState({ shakeScale: 1, flashes: true });
   const [result, setResult] = useState({ outcome: 'death' as 'victory' | 'death', wave: 0, kills: 0, time: 0 });
+  const [showPerf, setShowPerf] = useState(false);
+  const [perf, setPerf] = useState({ frameMs: 0, fps: 0, steps: 0, particles: 0, entities: 0, dpr: 1 });
 
   const changeScreen = (next: Screen) => { screenRef.current = next; setScreen(next); };
 
   useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('tet2-feedback-settings') ?? '{}') as {
+        audio?: Partial<typeof audioSettings>; haptics?: boolean; feedback?: Partial<typeof feedbackSettings>;
+      };
+      if (saved.audio) {
+        setAudioSettingsState((current) => {
+          const next = { ...current, ...saved.audio };
+          SFX.setAudioSettings(next);
+          return next;
+        });
+      }
+      if (typeof saved.haptics === 'boolean') { setHapticsState(saved.haptics); setHapticsEnabled(saved.haptics); }
+      if (saved.feedback) setFeedbackSettings((current) => ({ ...current, ...saved.feedback }));
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem('tet2-feedback-settings', JSON.stringify({ audio: audioSettings, haptics: hapticsEnabled, feedback: feedbackSettings })); } catch {}
+  }, [audioSettings, hapticsEnabled, feedbackSettings]);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const perfEnabled = new URLSearchParams(window.location.search).has('perf');
+    setShowPerf(perfEnabled);
     if (window.location.search.includes('selftest')) { setSelfTestResults(runSelfTests()); return; }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -130,9 +159,11 @@ export default function GameCanvas() {
     const detachInput = attachInput(canvas, () => gs, { onRestart: restart, onPause: pause });
     canvas.focus({ preventScroll: true });
     let raf = 0; let last = performance.now(); let acc = 0;
+    let perfWindowStart = last; let perfFrames = 0; let perfFrameSum = 0; let perfStepSum = 0;
     const loop = (time: number) => {
       let frame = (time - last) / 1000; last = time;
       if (frame < 0) frame = 0; if (frame > CONFIG.MAX_FRAME_DT) frame = CONFIG.MAX_FRAME_DT;
+      perfFrames++; perfFrameSum += frame * 1000;
       if (screenRef.current === 'playing') {
         acc += frame; let steps = 0;
         while (acc >= CONFIG.FIXED_DT && steps < CONFIG.MAX_STEPS_PER_FRAME) {
@@ -141,12 +172,18 @@ export default function GameCanvas() {
           update(gs, CONFIG.FIXED_DT); acc -= CONFIG.FIXED_DT; steps++;
         }
         if (steps >= CONFIG.MAX_STEPS_PER_FRAME) acc = Math.min(acc, CONFIG.FIXED_DT);
+        perfStepSum += steps;
         if ((gs.waveState === 'death' || gs.waveState === 'victory') && !statsSaved) {
           statsSaved = true;
           setResult({ outcome: gs.waveState, wave: gs.stats.waveReached, kills: gs.stats.totalKills, time: gs.stats.timeElapsed });
           saveRunStats(gs, gs.waveState === 'victory' ? 'victory' : 'death');
           changeScreen('results');
         }
+      }
+      if (perfEnabled && time - perfWindowStart >= 500) {
+        const elapsed = time - perfWindowStart;
+        setPerf({ frameMs: perfFrameSum / Math.max(1, perfFrames), fps: perfFrames * 1000 / elapsed, steps: perfStepSum * 1000 / elapsed, particles: gs.particles.length, entities: gs.enemies.filter((enemy) => enemy.alive).length, dpr: gs.dpr });
+        perfWindowStart = time; perfFrames = 0; perfFrameSum = 0; perfStepSum = 0;
       }
       render(ctx, gs, acc / CONFIG.FIXED_DT); raf = requestAnimationFrame(loop);
     };
@@ -181,7 +218,8 @@ export default function GameCanvas() {
   const showOverlay = screen !== 'playing' || settingsOpen;
   return <div className="game-shell">
     <canvas ref={canvasRef} tabIndex={0} aria-label="Grey Filter game canvas" className="block w-full h-screen outline-none" style={{ cursor: 'none', touchAction: 'none' }} />
-    {touchMode && screen === 'playing' && !settingsOpen && <TouchControls getGs={() => gsRef.current} canvasRef={canvasRef} />}
+    {touchMode && screen === 'playing' && !settingsOpen && <TouchControls getGs={() => gsRef.current} canvasRef={canvasRef} onPause={() => changeScreen('paused')} />}
+    {showPerf && <div className="performance-readout" aria-label="Performance readout">{perf.fps.toFixed(0)} FPS · {perf.frameMs.toFixed(1)}ms · {perf.steps.toFixed(0)} SIM · {perf.entities} EN · {perf.particles} FX · DPR {perf.dpr}</div>}
     {showOverlay && <div className="game-overlay"><div className="menu-panel" role="dialog" aria-modal="true" aria-label="Tank Eat Tank menu">
       {settingsOpen ? <>
         <div className="eyebrow">SYSTEM SETTINGS</div><h1>CONTROL THE FEEL</h1>

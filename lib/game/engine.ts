@@ -460,11 +460,14 @@ function damageEnemy(
   enemy.health -= amount;
   enemy.flashTimer = 0.1;
   gs.stats.damageDealt += amount;
+  addParticles(gs, enemy.x, enemy.y, opts.crit ? 6 : 2, opts.crit ? CONFIG.DEVOUR_COLOR : CONFIG.ENEMY_COLORS[enemy.type] ?? '#FF5252', opts.crit ? 150 : 75);
   addFloatingText(gs, enemy.x, enemy.y - enemy.radius - 10, `-${Math.round(amount)}`, '#FFEB3B');
   if (enemy.health <= 0) {
     enemy.health = 0;
     enemy.alive = false;
     gs.stats.totalKills++;
+    hitstop(gs, opts.crit ? 0.09 : 0.05);
+    trauma(gs, opts.crit ? 0.55 : 0.25);
     addParticles(gs, enemy.x, enemy.y, 8, CONFIG.ENEMY_COLORS[enemy.type] ?? '#FF5252');
     SFX.playEnemyDeath();
     // Drop scrap
