@@ -60,6 +60,7 @@ import {
   advanceLaunchMenu, createLaunchFlow, launchFlowAudit, selectLaunchMenu,
   tickLaunchFlow,
 } from './launchFlow';
+import { balanceLabAudit, runBalanceLab } from './balanceLab';
 
 function clampN(v: number, a: number, b: number) { return v < a ? a : v > b ? b : v; }
 
@@ -1280,6 +1281,23 @@ export function runSelfTests(): TestResult[] {
     const review = selectLaunchMenu(flow);
     const audit = launchFlowAudit();
     return { passed: next === 'gadgets' && review === 'needs-review' && audit.length === 0, detail: `next=${next}; gadgets result=${review}; audit=${audit.length}` };
+  });
+
+  test('P027: balance lab covers live cannon/shotgun range matrices and all verified roles', () => {
+    const report = runBalanceLab();
+    const lancer = report.roles.find(role => role.type === 'lancer');
+    const cannonOutOfRange = lancer?.cannon[2].shotsToKill === null && lancer.cannon[3].shotsToKill === null;
+    const shotgunOutOfRange = lancer?.shotgun[3].shotsToKill === null;
+    const closeShotgun = lancer?.shotgun[0].damage === CONFIG.SHOTGUN_DAMAGE;
+    return { passed: report.roles.length === 4 && cannonOutOfRange && shotgunOutOfRange && closeShotgun, detail: `roles=${report.roles.length}; lancer cannon 700/1000 out=${cannonOutOfRange}; shotgun 330 out=${shotgunOutOfRange}; close damage=${lancer?.shotgun[0].damage}` };
+  });
+
+  test('P027: balance lab records reload risk, projectile/hazard separation, and bounded Devour rate', () => {
+    const report = runBalanceLab();
+    const audit = balanceLabAudit(report);
+    const reload = report.reload.emptyToFirstShell === CONFIG.SHOTGUN_RELOAD_PER_SHELL && report.reload.emptyToFull === CONFIG.SHOTGUN_RELOAD_PER_SHELL * CONFIG.SHOTGUN_SHELLS;
+    const devour = report.devour.chargesAtCap === CONFIG.DEVOUR_CAP && report.devour.killsPerCharge === 7;
+    return { passed: reload && devour && audit.length === 0, detail: `reload first/full=${report.reload.emptyToFirstShell}/${report.reload.emptyToFull}s; kills per charge=${report.devour.killsPerCharge}; cap=${report.devour.chargesAtCap}; audit=${audit.join('|') || 'none'}` };
   });
 
   return results;
