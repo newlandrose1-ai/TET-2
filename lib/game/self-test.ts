@@ -16,6 +16,10 @@ import {
   shotgunBlast, explodeAt, destroySmartCover, updateRubbleOccupancy, forgetRubbleOccupant,
   isRigActivelyUsingCover,
 } from './cover';
+import {
+  createWulfState, detachPup, tickPupBoost, grantShellBonus, deploySafeZone,
+  markGrappleSetup, WULF_SAFE_ZONE_CAP,
+} from './wulf';
 
 function clampN(v: number, a: number, b: number) { return v < a ? a : v > b ? b : v; }
 
@@ -948,6 +952,30 @@ export function runSelfTests(): TestResult[] {
     const enemyShot = gs.projectiles.some(projectile => projectile.owner === e.id);
     const blocked = e.hasLineOfSight === false && !enemyShot && cover.alive;
     return { passed: blocked, detail: `los=${e.hasLineOfSight}; enemy shot through cover=${enemyShot}; cover alive=${cover.alive}` };
+  });
+
+  test('P017: Wulf Pup detaches once and gives a short momentum boost', () => {
+    const wulf = createWulfState();
+    const first = detachPup(wulf);
+    const second = detachPup(wulf);
+    const boosted = tickPupBoost(wulf, 0.1) > 1;
+    tickPupBoost(wulf, 1);
+    const expired = tickPupBoost(wulf, 0) === 1;
+    return { passed: first && !second && boosted && expired, detail: `first=${first}; second=${second}; boosted=${boosted}; expired=${expired}` };
+  });
+
+  test('P017: Wulf shell bonus is fixed and safe zones cap at four', () => {
+    const wulf = createWulfState();
+    const shells = grantShellBonus(wulf, 4);
+    for (let i = 0; i < WULF_SAFE_ZONE_CAP; i++) deploySafeZone(wulf, i * 10, i * 20);
+    const fifth = deploySafeZone(wulf, 99, 99);
+    return { passed: shells === 6 && wulf.shellsGranted === 2 && wulf.safeZones.length === 4 && fifth === null, detail: `shells=${shells}; granted=${wulf.shellsGranted}; zones=${wulf.safeZones.length}; fifth=${fifth}` };
+  });
+
+  test('P017: Wulf grapple can set up Devour without awarding a charge', () => {
+    const wulf = createWulfState();
+    markGrappleSetup(wulf);
+    return { passed: wulf.grappleSetUpDevour && !wulf.grappleChargeAwarded, detail: `setup=${wulf.grappleSetUpDevour}; chargeAwarded=${wulf.grappleChargeAwarded}` };
   });
 
   return results;
