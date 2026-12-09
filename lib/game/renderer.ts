@@ -612,6 +612,14 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
       ctx.lineWidth = 1;
       ctx.strokeRect(-w * 0.5, -h * 0.5, w, h);
       ctx.restore();
+    } else if (pt.kind === 'shockwave') {
+      const pulse = 1 - k;
+      ctx.strokeStyle = pt.color;
+      ctx.lineWidth = Math.max(1, 4 * k);
+      ctx.globalAlpha = k * 0.9;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.radius + pulse * 34, 0, TAU);
+      ctx.stroke();
     } else if (pt.kind === 'devour') {
       const speed = Math.hypot(pt.vx, pt.vy) || 1;
       ctx.save();

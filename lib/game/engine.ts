@@ -1343,6 +1343,7 @@ function fireShotgun(gs: GameState) {
     } else fullHit = true;
     damageEnemy(gs, e, CONFIG.SHOTGUN_DAMAGE * mult, false, { shotgun: true }); // NOT a dash kill → no Chew charge
     addParticles(gs, e.x, e.y, 4 + Math.round(6 * mult), CONFIG.SHOTGUN_COLOR, 90);
+    gs.particles.push({ x: e.x, y: e.y, vx: 0, vy: 0, life: 0.2, maxLife: 0.2, color: '#FFE0B2', radius: 8 + mult * 5, kind: 'shockwave' });
   }
   // pellets are visual tracers only
   const n = CONFIG.SHOTGUN_PELLETS;
@@ -1359,6 +1360,7 @@ function fireShotgun(gs: GameState) {
   }
   addParticles(gs, mx, my, 5, '#FFE0B2', 120);
   addMuzzleBurst(gs, mx, my, p.turretAngle, '#FFF3B0', CONFIG.SHOTGUN_ARC * Math.PI / 180, 300, 16);
+  gs.particles.push({ x: mx, y: my, vx: 0, vy: 0, life: 0.18, maxLife: 0.18, color: '#FFF3B0', radius: 18, kind: 'shockwave' });
   addEjection(gs, p.x, p.y, p.turretAngle, 'shell');
   SFX.playShotgunBlast();
   haptics.medium();

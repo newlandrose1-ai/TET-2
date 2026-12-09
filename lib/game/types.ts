@@ -229,7 +229,7 @@ export interface Particle {
   color: string;
   radius: number;
   /** Optional render cue for authored weapon feedback; simulation remains particle-based. */
-  kind?: 'spark' | 'muzzle' | 'shell' | 'round' | 'devour';
+  kind?: 'spark' | 'muzzle' | 'shell' | 'round' | 'devour' | 'shockwave';
 }
 
 export interface SpawnMarker {

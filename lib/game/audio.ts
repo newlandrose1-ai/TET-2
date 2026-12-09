@@ -92,6 +92,17 @@ export function playShotgunBlast() {
   try {
     const ctx = getCtx();
     const now = ctx.currentTime;
+    // Sub-bass pressure: the physical thump that makes the blast feel larger than the cannon.
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(62, now);
+    sub.frequency.exponentialRampToValueAtTime(30, now + 0.34);
+    subGain.gain.setValueAtTime(0.42, now);
+    subGain.gain.exponentialRampToValueAtTime(0.01, now + 0.34);
+    sub.connect(subGain).connect(getMaster(ctx));
+    sub.start(now); sub.stop(now + 0.34);
+
     const boom = ctx.createOscillator();
     const boomGain = ctx.createGain();
     boom.type = 'triangle';
@@ -112,6 +123,18 @@ export function playShotgunBlast() {
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
     blast.connect(filter).connect(gain).connect(getMaster(ctx));
     blast.start(now); blast.stop(now + 0.16);
+
+    // Short high-frequency muzzle snap keeps the blast articulate on small speakers.
+    const snap = noise(ctx, 0.035, 0.8);
+    const snapFilter = ctx.createBiquadFilter();
+    const snapGain = ctx.createGain();
+    snapFilter.type = 'highpass';
+    snapFilter.frequency.setValueAtTime(3200, now);
+    snapFilter.frequency.exponentialRampToValueAtTime(900, now + 0.035);
+    snapGain.gain.setValueAtTime(0.28, now);
+    snapGain.gain.exponentialRampToValueAtTime(0.01, now + 0.035);
+    snap.connect(snapFilter).connect(snapGain).connect(getMaster(ctx));
+    snap.start(now); snap.stop(now + 0.035);
 
     const action = ctx.createOscillator();
     const actionGain = ctx.createGain();
