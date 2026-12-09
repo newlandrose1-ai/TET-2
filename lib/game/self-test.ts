@@ -42,6 +42,11 @@ import {
   createHvtEncounter, getHvtDefinition, hvtEncounterComplete,
   hvtRegistryIssues, markHvtUnitDefeated, resolveHvtIntent,
 } from './hvt';
+import {
+  VERTEX_UNITS, canVertexUnitBeDashKilled, createVertexUnitState,
+  getVertexUnitDefinition, triggerConditionalSplit, triggerSawPairSplit,
+  vertexRegistryIssues,
+} from './vertex';
 
 function clampN(v: number, a: number, b: number) { return v < a ? a : v > b ? b : v; }
 
@@ -1128,6 +1133,31 @@ export function runSelfTests(): TestResult[] {
     const cover = resolveHvtIntent('vertex-hvt', 'take-cover');
     const stunned = resolveHvtIntent('achron', 'stunned');
     return { passed: augerDodge === 'dash-dodge' && rocketFire === 'fire-weapon' && cover === 'take-cover' && stunned === 'stunned', detail: `auger=${augerDodge}; airship=${rocketFire}; vertex=${cover}; achron=${stunned}` };
+  });
+
+  test('P023: Vertex registry preserves the five locked MVP unit concepts', () => {
+    const issues = vertexRegistryIssues();
+    const ids = VERTEX_UNITS.map(unit => unit.id).join(',');
+    const crescent = getVertexUnitDefinition('crescent-laser');
+    const hunter = getVertexUnitDefinition('hunter-assassin');
+    const roles = crescent.coverDamage && crescent.playerDamage && hunter.concealed && hunter.grappleEnabled && hunter.shotgunWeakness;
+    return { passed: issues.length === 0 && ids === 'drone,saw-unit,crescent-laser,split-tank,hunter-assassin' && roles, detail: `ids=${ids}; issues=${issues.join('|') || 'none'}; crescentCover=${crescent.coverDamage}; hunterConcealed=${hunter.concealed}` };
+  });
+
+  test('P023: Drone cannot be dash-killed and Saw pair split is one-shot', () => {
+    const droneBlocked = !canVertexUnitBeDashKilled('drone');
+    const saw = createVertexUnitState('saw-unit');
+    const first = triggerSawPairSplit(saw);
+    const second = triggerSawPairSplit(saw);
+    return { passed: droneBlocked && first && !second && saw.splitTriggered, detail: `droneDashKillable=${!droneBlocked}; sawFirst=${first}; sawSecond=${second}; split=${saw.splitTriggered}` };
+  });
+
+  test('P023: Split Tank only splits when an explicit condition is met', () => {
+    const tank = createVertexUnitState('split-tank');
+    const blocked = !triggerConditionalSplit(tank, false);
+    const triggered = triggerConditionalSplit(tank, true);
+    const repeated = !triggerConditionalSplit(tank, true);
+    return { passed: blocked && triggered && repeated && tank.splitTriggered, detail: `falseConditionBlocked=${blocked}; triggered=${triggered}; repeatedBlocked=${repeated}` };
   });
 
   return results;
