@@ -420,8 +420,8 @@ export function isDevourEligible(e: Enemy): boolean {
 // Damage player (armour first)
 // ============================================================
 function damagePlayer(gs: GameState, amount: number, source: string = '') {
-  void source;
   if (gs.player.invulnerable || !gs.player.alive) return;
+  const incoming = amount;
   gs.stats.damageTaken += amount;
   if (gs.player.armour > 0) {
     const armourDmg = Math.min(gs.player.armour, amount);
@@ -429,6 +429,12 @@ function damagePlayer(gs: GameState, amount: number, source: string = '') {
     amount -= armourDmg;
   }
   gs.player.health -= amount;
+  gs.player.flashTimer = Math.max(gs.player.flashTimer, 0.14);
+  if (incoming >= 1) {
+    addParticles(gs, gs.player.x, gs.player.y, 6, '#FF5252', 95);
+    addFloatingText(gs, gs.player.x, gs.player.y - 42, `-${Math.ceil(incoming)} ${source === 'acid' ? 'ACID' : 'HULL'}`, '#FF8A80');
+    if (source !== 'acid') hitstop(gs, 0.035);
+  }
   shake(gs, CONFIG.SCREEN_SHAKE_HIT);
   haptics.medium();
   if (gs.player.health <= 0) {
@@ -460,7 +466,7 @@ function damageEnemy(
   enemy.health -= amount;
   enemy.flashTimer = 0.1;
   gs.stats.damageDealt += amount;
-  addParticles(gs, enemy.x, enemy.y, opts.crit ? 6 : 2, opts.crit ? CONFIG.DEVOUR_COLOR : CONFIG.ENEMY_COLORS[enemy.type] ?? '#FF5252', opts.crit ? 150 : 75);
+  addParticles(gs, enemy.x, enemy.y, opts.crit ? 8 : 5, opts.crit ? CONFIG.DEVOUR_COLOR : CONFIG.ENEMY_COLORS[enemy.type] ?? '#FF5252', opts.crit ? 170 : 105);
   addFloatingText(gs, enemy.x, enemy.y - enemy.radius - 10, `-${Math.round(amount)}`, '#FFEB3B');
   if (enemy.health <= 0) {
     enemy.health = 0;
@@ -469,6 +475,7 @@ function damageEnemy(
     hitstop(gs, opts.crit ? 0.09 : 0.05);
     trauma(gs, opts.crit ? 0.55 : 0.25);
     addParticles(gs, enemy.x, enemy.y, 8, CONFIG.ENEMY_COLORS[enemy.type] ?? '#FF5252');
+    addFloatingText(gs, gs.player.x, gs.player.y - 50, 'KILL +1', '#39FF14');
     SFX.playEnemyDeath();
     // Drop scrap
     gs.scraps.push({ id: eid(), x: enemy.x, y: enemy.y, alive: true });
@@ -764,7 +771,7 @@ export function update(gs: GameState, dt: number) {
       gs.player.y = start.y;
       gs.waveState = 'breather';
       gs.waveTimer = 1.0;
-      showPrompt(gs, 'controls', `WASD to drive • Mouse to aim • ${bindLabel('cannon')} cannon • ${bindLabel('shotgun')} shotgun`, 4);
+      showPrompt(gs, 'controls', `WASD DRIVE • MOUSE AIM • ${bindLabel('cannon')} CANNON • ${bindLabel('shotgun')} SHOTGUN`, 4);
     }
     updateCamera(gs, dt);
     refreshAim(gs);
@@ -786,7 +793,7 @@ export function update(gs: GameState, dt: number) {
       SFX.playWaveHorn();
       gs.stats.waveReached = gs.currentWave + 1;
       // Wave-specific tutorial prompts
-      if (gs.currentWave === 0) showPrompt(gs, 'dash', `${bindLabel('dash')} to DASH through enemies for kills!`, 4);
+      if (gs.currentWave === 0) showPrompt(gs, 'dash', `${bindLabel('dash')} DASH THROUGH CONTACTS • RED ARROWS FIND ENEMIES`, 4);
       if (gs.currentWave === 1) showPrompt(gs, 'melee', `${bindLabel('shotgun')}: SHOTGUN • ${bindLabel('melee')}: sword-dance melee (crits + shotgun kills build BLOODLUST)`, 4);
       if (gs.currentWave === 2) showPrompt(gs, 'lancer', 'LANCER incoming! Time your dash to counter!', 4);
       if (gs.currentWave === 3) showPrompt(gs, 'blade', `${bindLabel('blade')}: ASTRAL BLADE — Dash to detonate for ARMOUR! • ${bindLabel('chew')}: CHEW`, 5);
@@ -832,7 +839,7 @@ export function update(gs: GameState, dt: number) {
   // === ACID DAMAGE (continuous) ===
   if (gs.player.alive && !gs.player.dashActive) {
     if (isInAcid(gs.player.x, gs.player.y, gs.acidPools)) {
-      damagePlayer(gs, CONFIG.ACID_DOT * dt);
+      damagePlayer(gs, CONFIG.ACID_DOT * dt, 'acid');
     }
   }
   // Enemies in acid
@@ -889,6 +896,7 @@ export function update(gs: GameState, dt: number) {
       } else {
         gs.waveState = 'breather';
         gs.waveTimer = CONFIG.WAVE_BREATHER;
+        showPrompt(gs, `waveclear-${gs.currentWave}`, 'WAVE CLEAR — FOLLOW RED CONTACT ARROWS', 2.5);
       }
     }
   }
@@ -1628,7 +1636,7 @@ function updateEnemies(gs: GameState, dt: number) {
         e.y += moveDir.y * e.speed * dt;
         // Ram damage on contact
         if (distToPlayer < p.radius + e.radius && p.alive) {
-          damagePlayer(gs, CONFIG.SWARMER.ramDamage * dt * 3);
+      damagePlayer(gs, CONFIG.SWARMER.ramDamage * dt * 3, 'ram');
         }
         break;
       }
@@ -1682,10 +1690,10 @@ function updateEnemies(gs: GameState, dt: number) {
             if (distToPlayer < p.radius + e.radius && p.alive && !p.dashActive) {
               // Execution check
               if (p.health + p.armour < CONFIG.LANCER.executionThreshold) {
-                damagePlayer(gs, p.health + p.armour + 1); // lethal
+                damagePlayer(gs, p.health + p.armour + 1, 'execution'); // lethal
                 addFloatingText(gs, p.x, p.y - 30, 'EXECUTED!', '#FF1744');
               } else {
-                damagePlayer(gs, CONFIG.LANCER.dashDamage);
+                damagePlayer(gs, CONFIG.LANCER.dashDamage, 'lance');
                 addFloatingText(gs, p.x, p.y - 30, 'DASH HIT!', '#FF1744');
               }
               e.dashState = 'cooldown';
@@ -1817,7 +1825,7 @@ function updateProjectiles(gs: GameState, dt: number) {
     } else {
       // Enemy projectile hits player
       if (gs.player.alive && dist(proj, gs.player) < proj.radius + gs.player.radius) {
-        damagePlayer(gs, proj.damage);
+        damagePlayer(gs, proj.damage, 'projectile');
         gs.projectiles.splice(i, 1);
       }
     }

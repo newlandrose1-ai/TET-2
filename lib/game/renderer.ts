@@ -170,6 +170,43 @@ function drawPoolWarning(ctx: CanvasRenderingContext2D, x: number, y: number, r:
   ctx.restore();
 }
 
+function drawContactArrows(ctx: CanvasRenderingContext2D, gs: GameState, camX: number, camY: number, zoom: number) {
+  const W = gs.canvasW;
+  const H = gs.canvasH;
+  const margin = 34;
+  const alive = gs.enemies.filter((e: Enemy) => e.alive);
+  const offscreen = alive
+    .map((e) => ({ e, sx: W / 2 + (e.x - camX) * zoom, sy: H / 2 + (e.y - camY) * zoom }))
+    .filter(({ sx, sy }) => sx < margin || sx > W - margin || sy < margin || sy > H - margin)
+    .sort((a, b) => dist(a.e, gs.player) - dist(b.e, gs.player))
+    .slice(0, 4);
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 10px monospace';
+  for (const { e, sx, sy } of offscreen) {
+    const angle = Math.atan2(sy - H / 2, sx - W / 2);
+    const edgeX = Math.max(margin, Math.min(W - margin, W / 2 + Math.cos(angle) * (W / 2 - margin)));
+    const edgeY = Math.max(margin, Math.min(H - margin, H / 2 + Math.sin(angle) * (H / 2 - margin)));
+    const color = CONFIG.ENEMY_COLORS[e.type] ?? '#FF5252';
+    ctx.save();
+    ctx.translate(edgeX, edgeY);
+    ctx.rotate(angle);
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(12, 0); ctx.lineTo(-8, -8); ctx.lineTo(-4, 0); ctx.lineTo(-8, 8);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.shadowColor = 'rgba(0,0,0,0.9)';
+    ctx.shadowBlur = 3;
+    ctx.fillText(`${Math.max(1, Math.round(dist(e, gs.player) / 100))}m`, edgeX, edgeY + 22);
+  }
+  ctx.restore();
+}
+
 export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) {
   const W = gs.canvasW;
   const H = gs.canvasH;
@@ -757,6 +794,9 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
 
   ctx.restore(); // camera
 
+  // Directional contacts stay visible even when enemies spawn outside the camera.
+  drawContactArrows(ctx, gs, camX, camY, zoom);
+
   // === Vignette (screen space) ===
   const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
   vg.addColorStop(0, 'rgba(0,0,0,0)');
@@ -1029,6 +1069,13 @@ function drawHUD(ctx: CanvasRenderingContext2D, gs: GameState) {
     gs.waveState === 'death' ? 'DESTROYED' :
     `WAVE ${gs.currentWave + 1} / ${CONFIG.WAVES.length}`;
   ctx.fillText(waveText, W / 2, 30);
+
+  const contacts = gs.enemies.filter((e: Enemy) => e.alive).length;
+  if (contacts > 0 && gs.waveState !== 'death' && gs.waveState !== 'victory') {
+    ctx.fillStyle = '#FF8A80';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(`CONTACTS ${contacts}`, W / 2, 64);
+  }
 
   // Time
   ctx.font = '11px monospace';
