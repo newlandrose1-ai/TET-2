@@ -5,7 +5,7 @@
 import { CONFIG } from './config';
 import type { GameState } from './engine';
 import { getChewCost, dist } from './engine';
-import { drawPaintRing, drawLungeJaws, drawSmartReticle } from './DevourLungeVfx';
+import { drawPaintRing, drawLungeJaws, drawDevourImpact, drawSmartReticle } from './DevourLungeVfx';
 import type { Enemy } from './types';
 import { SPRITE_BULWARK, SPRITE_ENEMY, getImage, getTinted, getFloorPattern, getDecals } from './art';
 import { bindLabel } from './bindings';
@@ -575,6 +575,18 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
       ctx.lineWidth = 1;
       ctx.strokeRect(-w * 0.5, -h * 0.5, w, h);
       ctx.restore();
+    } else if (pt.kind === 'devour') {
+      const speed = Math.hypot(pt.vx, pt.vy) || 1;
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(Math.atan2(pt.vy / speed, pt.vx / speed));
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.moveTo(pt.radius * 2.8, 0);
+      ctx.lineTo(-pt.radius, pt.radius * 0.55);
+      ctx.lineTo(-pt.radius, -pt.radius * 0.55);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
     } else if (pt.kind === 'muzzle') {
       const speed = Math.hypot(pt.vx, pt.vy) || 1;
       ctx.save();
@@ -707,6 +719,8 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
     // Devour lunge jaws
     if (gs.devour.phase === 'lunge' || gs.devour.phase === 'biting') {
       drawLungeJaws(ctx, px, py, p.turretAngle, p.radius, gs.devour.biteFlash / 0.15, gs.devour.biteIndex);
+      const target = gs.enemies.find((enemy: Enemy) => enemy.id === gs.devour.targetId && enemy.alive);
+      if (target) drawDevourImpact(ctx, target.x, target.y, target.radius * (target.devourScale ?? 1), gs.devour.biteFlash / 0.15, gs.devour.biteIndex, t);
     }
 
     if (p.meleeActive) {

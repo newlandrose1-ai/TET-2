@@ -207,6 +207,7 @@ export const CONFIG = {
   DEVOUR_MAX_TIME: 5.0,         // s hard cap
   DEVOUR_ZOOM: 1.5,             // camera zoom while biting PROPOSED / UNTESTED
   DEVOUR_ZOOM_RATE: 8,          // 1/s exp approach PROPOSED / UNTESTED
+  DEVOUR_BITE_ZOOM_PUNCH: 0.16, // transient visual punch on each bite; no timing/collision effect
   DEVOUR_SCALE_PER_BITE: 0.15,  // enemy shrinks 1 → 0.25 PROPOSED / UNTESTED
   DEVOUR_PULL_PER_BITE: 0.3,    // fraction of gap to maw closed per bite PROPOSED / UNTESTED
   DEVOUR_COLOR: '#FF1744',

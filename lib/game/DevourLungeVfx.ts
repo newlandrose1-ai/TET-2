@@ -77,6 +77,40 @@ export function drawLungeJaws(ctx: CanvasRenderingContext2D, px: number, py: num
   ctx.restore();
 }
 
+/** Impact burst at the target. Purely visual; the engine owns bite timing. */
+export function drawDevourImpact(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, biteFlash: number, biteIndex: number, t: number) {
+  const flash = Math.max(0, Math.min(1, biteFlash));
+  if (flash <= 0) return;
+  ctx.save();
+  ctx.translate(x, y);
+  const pulse = 1 - flash;
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = flash * 0.8;
+  ctx.fillStyle = '#FFF4F6';
+  ctx.beginPath(); ctx.arc(0, 0, radius * (0.45 + flash * 0.75), 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = RED;
+  ctx.lineWidth = 3 + flash * 4;
+  ctx.beginPath(); ctx.arc(0, 0, radius * (1.1 + pulse * 1.8), 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#FFB3C1';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 8; i++) {
+    const a = t * 3 + i * Math.PI / 4;
+    const inner = radius * 0.7;
+    const outer = radius * (1.5 + pulse * 1.8);
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+    ctx.lineTo(Math.cos(a) * outer, Math.sin(a) * outer);
+    ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = RED;
+  ctx.font = 'bold 11px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(`CHOMP ${biteIndex}/${CONFIG.DEVOUR_BITES}`, 0, -radius * 1.8);
+  ctx.restore();
+}
+
 export interface ReticleOpts {
   ready: boolean;     // a Devour charge is banked
   painting: boolean;  // currently painting a target

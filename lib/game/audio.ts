@@ -139,6 +139,48 @@ export function playBiteChomp(count: number) {
   } catch {}
 }
 
+/** Close, heavy execution chomp. Separate from the lighter Chew cue. */
+export function playDevourChomp(biteIndex: number, final = false) {
+  try {
+    const ctx = getCtx();
+    const now = ctx.currentTime;
+    const intensity = Math.min(1, Math.max(0, biteIndex / 5));
+    const duration = final ? 0.22 : 0.14;
+    const crunch = noise(ctx, duration, 0.9);
+    const crunchFilter = ctx.createBiquadFilter();
+    const crunchGain = ctx.createGain();
+    crunchFilter.type = 'lowpass';
+    crunchFilter.frequency.setValueAtTime(900 + intensity * 600, now);
+    crunchFilter.frequency.exponentialRampToValueAtTime(120, now + duration);
+    crunchGain.gain.setValueAtTime(0.42 + intensity * 0.16, now);
+    crunchGain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+    crunch.connect(crunchFilter).connect(crunchGain).connect(ctx.destination);
+    crunch.start(now); crunch.stop(now + duration);
+
+    const snap = ctx.createOscillator();
+    const snapGain = ctx.createGain();
+    snap.type = 'square';
+    snap.frequency.setValueAtTime(180 + intensity * 90, now);
+    snap.frequency.exponentialRampToValueAtTime(48, now + 0.075);
+    snapGain.gain.setValueAtTime(0.2 + intensity * 0.1, now);
+    snapGain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+    snap.connect(snapGain).connect(ctx.destination);
+    snap.start(now); snap.stop(now + 0.09);
+
+    if (final) {
+      const ring = ctx.createOscillator();
+      const ringGain = ctx.createGain();
+      ring.type = 'sine';
+      ring.frequency.setValueAtTime(92, now + 0.025);
+      ring.frequency.exponentialRampToValueAtTime(34, now + 0.38);
+      ringGain.gain.setValueAtTime(0.28, now + 0.025);
+      ringGain.gain.exponentialRampToValueAtTime(0.01, now + 0.38);
+      ring.connect(ringGain).connect(ctx.destination);
+      ring.start(now + 0.025); ring.stop(now + 0.38);
+    }
+  } catch {}
+}
+
 export function playBladeLaunch() {
   try {
     const ctx = getCtx();

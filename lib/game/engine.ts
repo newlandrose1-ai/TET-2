@@ -326,6 +326,25 @@ function addParticles(gs: GameState, x: number, y: number, count: number, color:
   }
 }
 
+function addDevourBurst(gs: GameState, x: number, y: number, biteIndex: number, final = false) {
+  const count = final ? 18 : 8;
+  const speed = final ? 180 : 120 + biteIndex * 8;
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2 + biteIndex * 0.31;
+    const spd = speed * (0.75 + (i % 3) * 0.12);
+    gs.particles.push({
+      x, y,
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd,
+      life: final ? 0.5 : 0.24,
+      maxLife: final ? 0.5 : 0.24,
+      color: i % 3 === 0 ? '#FFF4F6' : CONFIG.DEVOUR_COLOR,
+      radius: final ? 4 : 2.5,
+      kind: 'devour',
+    });
+  }
+}
+
 function addMuzzleBurst(gs: GameState, x: number, y: number, angle: number, color: string, spread: number, speed: number, count: number) {
   for (let i = 0; i < count; i++) {
     const a = angle + (Math.random() - 0.5) * spread;
@@ -1421,19 +1440,22 @@ function devourBite(gs: GameState, t: Enemy | undefined) {
     t.flashTimer = 0.1;
     addParticles(gs, m.x, m.y, 8, CONFIG.ENEMY_COLORS[t.type] ?? '#FF5252', 110);
     addParticles(gs, m.x, m.y, 4, CONFIG.DEVOUR_COLOR, 70);
+    addDevourBurst(gs, m.x, m.y, d.biteIndex);
   }
-  SFX.playBiteChomp(Math.min(4, d.biteIndex));
+  SFX.playDevourChomp(d.biteIndex);
   trauma(gs, 0.2 + 0.04 * d.biteIndex);
 }
 
 function finishDevour(gs: GameState, t: Enemy | undefined) {
   const p = gs.player;
+  const d = gs.devour;
   if (t && t.alive) {
     t.alive = false;
     t.health = 0;
     t.hasAwardedCharge = true; // a Devour never awards a Chew charge
     gs.stats.totalKills++;
     addParticles(gs, p.x, p.y, 18, CONFIG.DEVOUR_COLOR, 140);
+    addDevourBurst(gs, p.x, p.y, d.biteIndex, true);
   }
   // Reward: full health + enough Scrap to refill the 4-shell shotgun
   p.health = p.maxHealth;
@@ -1442,7 +1464,7 @@ function finishDevour(gs: GameState, t: Enemy | undefined) {
   p.invulnerable = false;
   addFloatingText(gs, p.x, p.y - 50, 'DEVOURED! FULL HEALTH', CONFIG.DEVOUR_COLOR);
   addFloatingText(gs, p.x, p.y - 30, '+SCRAP: SHELLS FULL', CONFIG.SHOTGUN_COLOR);
-  SFX.playBiteChomp(4);
+  SFX.playDevourChomp(d.biteIndex, true);
   trauma(gs, 0.6);
   gs.devour = createDevourState();
   gs.buffer = emptyBuffer(); // no stale Space press turns into a dash
@@ -1974,7 +1996,8 @@ function updateCamera(gs: GameState, dt: number) {
   gs.camY = lerp(gs.camY, targetY, t);
   // Stage 2: Devour zoom-in (time-based exp approach)
   const executing = gs.devour.phase === 'lunge' || gs.devour.phase === 'biting';
-  const zTarget = executing ? CONFIG.DEVOUR_ZOOM : CONFIG.CAMERA_ZOOM;
+  const bitePunch = executing ? gs.devour.biteFlash / 0.15 * CONFIG.DEVOUR_BITE_ZOOM_PUNCH : 0;
+  const zTarget = executing ? CONFIG.DEVOUR_ZOOM + bitePunch : CONFIG.CAMERA_ZOOM;
   gs.camZoom = lerp(gs.camZoom, zTarget, 1 - Math.exp(-CONFIG.DEVOUR_ZOOM_RATE * dt));
   if (executing) {
     // centre on the maw so the bite fills the frame
