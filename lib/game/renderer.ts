@@ -35,6 +35,84 @@ function shadow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) 
   ctx.fill();
 }
 
+// Visual-only silhouette details. These sit over the shared sprite so every
+// verified tank type reads differently without changing collision or balance.
+function drawEnemyModelDetails(ctx: CanvasRenderingContext2D, e: Enemy, r: number, color: string) {
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  ctx.rotate(e.angle);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  const plate = 'rgba(8,10,12,0.82)';
+  const edge = 'rgba(225,235,240,0.7)';
+  const barrel = Math.max(10, r * 0.95);
+
+  if (e.type === 'swarmer') {
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(r * 1.05, 0); ctx.lineTo(r * 0.25, -r * 0.42);
+    ctx.lineTo(-r * 0.72, 0); ctx.lineTo(r * 0.25, r * 0.42);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#FFF3E0';
+    ctx.beginPath(); ctx.arc(r * 0.38, 0, Math.max(2, r * 0.12), 0, TAU); ctx.fill();
+  } else if (e.type === 'lancer') {
+    ctx.fillStyle = plate;
+    ctx.beginPath();
+    ctx.moveTo(r * 1.45, 0); ctx.lineTo(r * 0.45, -r * 0.62);
+    ctx.lineTo(-r * 0.75, -r * 0.48); ctx.lineTo(-r * 0.95, 0);
+    ctx.lineTo(-r * 0.75, r * 0.48); ctx.lineTo(r * 0.45, r * 0.62);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#FFEB3B'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(r * 0.18, 0); ctx.lineTo(r * 1.45, 0); ctx.stroke();
+  } else if (e.type === 'bastion') {
+    ctx.fillStyle = plate;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.92, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = edge; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.58, 0, TAU); ctx.stroke();
+    for (const side of [-1, 1]) {
+      ctx.strokeStyle = color; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(r * 0.1, side * r * 0.42); ctx.lineTo(barrel, side * r * 0.42); ctx.stroke();
+    }
+  } else {
+    // Grunt/default: a compact turret, cheek plates, and a faction light.
+    ctx.fillStyle = plate;
+    ctx.beginPath(); ctx.roundRect(-r * 0.72, -r * 0.52, r * 1.15, r * 1.04, r * 0.14); ctx.fill();
+    ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = color; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(r * 0.05, 0); ctx.lineTo(barrel, 0); ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(-r * 0.28, 0, Math.max(2, r * 0.14), 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawPlayerModelDetails(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number, r: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.strokeStyle = 'rgba(0,229,255,0.6)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.8, -r * 0.58);
+  ctx.lineTo(r * 0.15, -r * 0.72);
+  ctx.lineTo(r * 0.7, -r * 0.32);
+  ctx.moveTo(-r * 0.8, r * 0.58);
+  ctx.lineTo(r * 0.15, r * 0.72);
+  ctx.lineTo(r * 0.7, r * 0.32);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(210,250,255,0.85)';
+  ctx.fillRect(-r * 0.1, -r * 0.72, r * 0.28, 2);
+  ctx.fillRect(-r * 0.1, r * 0.72 - 2, r * 0.28, 2);
+  ctx.restore();
+}
+
 function hazardStripes(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
   ctx.save();
   ctx.beginPath();
@@ -335,7 +413,7 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
     ctx.restore();
   }
 
-  // === ENEMIES: Vertex placeholder sprite, tinted per type ===
+  // === ENEMIES: shared sprite plus type-specific model details ===
   for (const e of gs.enemies) {
     if (!e.alive) continue;
     const color = CONFIG.ENEMY_COLORS[e.type] ?? '#FF5252';
@@ -362,6 +440,7 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
     const spr = getTinted(SPRITE_ENEMY, color, 0.35);
     if (spr) {
       drawSprite(ctx, spr, e.x, e.y, e.angle, er * ENEMY_SPRITE_LEN);
+      drawEnemyModelDetails(ctx, e, er, color);
       if (eFlash) {
         const white = getTinted(SPRITE_ENEMY, '#FFFFFF', 0.85);
         if (white) drawSprite(ctx, white, e.x, e.y, e.angle, er * ENEMY_SPRITE_LEN);
@@ -494,6 +573,7 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
 
     if (hull) {
       drawSprite(ctx, hull, px, py, p.hullAngle, len);
+      drawPlayerModelDetails(ctx, px, py, p.hullAngle, p.radius);
       if (p.flashTimer > 0 && gs.settings.flashes) {
         const white = getTinted(SPRITE_BULWARK, '#FFFFFF', 0.85);
         if (white) drawSprite(ctx, white, px, py, p.hullAngle, len);
