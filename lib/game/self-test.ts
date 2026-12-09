@@ -24,6 +24,10 @@ import {
   createWulfTutorial, completeWulfTutorialStep, skipWulfTutorial,
   isWulfTutorialComplete, auditWulfTutorial, getWulfTutorialInstructions,
 } from './wulfTutorial';
+import {
+  createAceState, switchAceArmament, fireAceCannon, fireAceShotgun,
+  throwAceMolotov, resolveAceMolotov, advanceAceLoop,
+} from './ace';
 
 function clampN(v: number, a: number, b: number) { return v < a ? a : v > b ? b : v; }
 
@@ -997,6 +1001,30 @@ export function runSelfTests(): TestResult[] {
     skipWulfTutorial(tutorial);
     const issues = auditWulfTutorial(tutorial, createWulfState());
     return { passed: !outOfOrder && tutorial.step === 'complete' && isWulfTutorialComplete(tutorial) && issues.length === 0, detail: `outOfOrder=${outOfOrder}; step=${tutorial.step}; skipped=${tutorial.skipped}; issues=${issues.length}` };
+  });
+
+  test('P019: Ace switches twin armaments while preserving weapon roles', () => {
+    const ace = createAceState();
+    const cannon = fireAceCannon(ace, true, 60);
+    const rejectedSplash = fireAceCannon(ace, false, 60);
+    const mode = switchAceArmament(ace);
+    const shotgun = fireAceShotgun(ace, 150, 300);
+    const outOfRange = fireAceShotgun(ace, 301, 300);
+    const ok = cannon?.directHitOnly === true && rejectedSplash === null && mode === 'shotgun'
+      && shotgun?.stripsArmour === true && shotgun?.canDestroySmartCover === true
+      && (shotgun?.damageMultiplier ?? 0) < 1 && outOfRange === null;
+    return { passed: ok, detail: `cannon=${!!cannon}; splashRejected=${rejectedSplash === null}; mode=${mode}; shotgun=${!!shotgun}; falloff=${shotgun?.damageMultiplier.toFixed(2)}; outOfRange=${outOfRange === null}` };
+  });
+
+  test('P019: Ace Molotov is bounded and suppress-maintain-destroy is ordered', () => {
+    const ace = createAceState();
+    const first = throwAceMolotov(ace, 10, 20);
+    const second = throwAceMolotov(ace, 30, 40);
+    const resolved = first ? resolveAceMolotov(ace, first.id) : false;
+    const third = throwAceMolotov(ace, 30, 40);
+    const maintain = advanceAceLoop(ace, 'hold');
+    const destroy = advanceAceLoop(ace, 'break');
+    return { passed: first !== null && second === null && resolved && third !== null && maintain === 'maintain' && destroy === 'destroy', detail: `first=${!!first}; secondBlocked=${second === null}; resolved=${resolved}; third=${!!third}; phase=${destroy}` };
   });
 
   return results;
