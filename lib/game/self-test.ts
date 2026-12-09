@@ -54,6 +54,7 @@ import {
 import {
   createTargetVerticalHud, handleTargetVerticalHudEvent, targetArmorPlateActive,
   targetHealthBand, targetVerticalHudAudit, tickTargetVerticalHud, shotgunPipActive,
+  writeTargetVerticalReticleGeometry,
 } from './targetVerticalHud';
 
 function clampN(v: number, a: number, b: number) { return v < a ? a : v > b ? b : v; }
@@ -1247,6 +1248,15 @@ export function runSelfTests(): TestResult[] {
     handleTargetVerticalHudEvent(hud, { type: 'hit', kind: 'shotgun' });
     const shotgun = hud.lastHitKind === 'shotgun' && hud.hitMarkerCount === 2;
     return { passed: cannon && shotgun && targetVerticalHudAudit().length === 0, detail: `cannon=${cannon}; shotgun=${shotgun}; audit=${targetVerticalHudAudit().length}` };
+  });
+
+  test('P025: tuning-fork geometry writes into caller-owned state without per-frame allocation', () => {
+    const geometry = { centerX: 0, centerY: 0, leftX: 0, rightX: 0, topY: 0, bottomY: 0 };
+    writeTargetVerticalReticleGeometry(geometry, 100, 80, 0);
+    const open = geometry.leftX === 86 && geometry.rightX === 114 && geometry.topY === 46 && geometry.bottomY === 114;
+    writeTargetVerticalReticleGeometry(geometry, 100, 80, 1);
+    const tight = geometry.leftX > 86 && geometry.rightX < 114;
+    return { passed: open && tight, detail: `open=${open}; tight=${tight}; center=${geometry.centerX},${geometry.centerY}` };
   });
 
   return results;

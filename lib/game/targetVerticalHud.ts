@@ -30,6 +30,15 @@ export interface TargetVerticalHudState {
   lastHitKind: 'cannon' | 'shotgun' | 'melee' | 'ability' | null;
 }
 
+export interface TargetVerticalReticleGeometry {
+  centerX: number;
+  centerY: number;
+  leftX: number;
+  rightX: number;
+  topY: number;
+  bottomY: number;
+}
+
 const HUD = CONFIG.TARGET_VERTICAL;
 
 export function createTargetVerticalHud(magazineSize = CONFIG.SHOTGUN_SHELLS): TargetVerticalHudState {
@@ -128,6 +137,18 @@ export function targetArmorPlateActive(state: TargetVerticalHudState): boolean {
 
 export function shotgunPipActive(state: TargetVerticalHudState, index: number): boolean {
   return index >= 0 && index < state.magazineSize && index < state.shellCount;
+}
+
+/** Writes the narrow vertical tuning-fork geometry into caller-owned state. */
+export function writeTargetVerticalReticleGeometry(out: TargetVerticalReticleGeometry, centerX: number, centerY: number, tightness: number): void {
+  const t = Math.max(0, Math.min(1, tightness));
+  const halfWidth = HUD.RETICLE_HALF_WIDTH * (1 - t * 0.35);
+  out.centerX = centerX;
+  out.centerY = centerY;
+  out.leftX = centerX - halfWidth;
+  out.rightX = centerX + halfWidth;
+  out.topY = centerY - HUD.RETICLE_HALF_HEIGHT;
+  out.bottomY = centerY + HUD.RETICLE_HALF_HEIGHT;
 }
 
 export function targetVerticalHudAudit(): string[] {
