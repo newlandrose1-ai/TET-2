@@ -101,6 +101,7 @@ export interface Enemy {
   lastKnownPosition?: Vec2;
   lastKnownTimer?: number;
   losTimer?: number;
+  hasLineOfSight?: boolean;
 }
 
 export interface Projectile {

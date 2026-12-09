@@ -936,5 +936,19 @@ export function runSelfTests(): TestResult[] {
     return { passed: remembered && decayed, detail: `remembered=${remembered}; timer after 1s unseen=${e.lastKnownTimer?.toFixed(1)}s` };
   });
 
+  test('S4: Solid cover blocks enemy firing after staggered LOS update', () => {
+    const gs = coverArena();
+    const p = gs.player;
+    const e = createEnemy('grunt', p.x + 220, p.y);
+    e.speed = 0;
+    e.fireCooldown = 0;
+    gs.enemies.push(e);
+    const cover = block(gs, 'tall', p.x + 110, p.y, 50, 50);
+    step(gs, DT * 2);
+    const enemyShot = gs.projectiles.some(projectile => projectile.owner === e.id);
+    const blocked = e.hasLineOfSight === false && !enemyShot && cover.alive;
+    return { passed: blocked, detail: `los=${e.hasLineOfSight}; enemy shot through cover=${enemyShot}; cover alive=${cover.alive}` };
+  });
+
   return results;
 }

@@ -1551,6 +1551,7 @@ function updateEnemies(gs: GameState, dt: number) {
           : e.type === 'bastion' ? CONFIG.BASTION.shotRange : CONFIG.SWARMER.chargeDistance;
       const coverDestroyed = gs.coverEvents.length > 0
         && gs.coverEvents[gs.coverEvents.length - 1].stunnedIds.includes(e.id);
+      e.hasLineOfSight = playerVisible;
       updateLastKnownPosition(e, p, playerVisible, dt);
       e.aiState = chooseEnemyAiState(e, {
         distanceToPlayer: distToPlayer,
@@ -1573,7 +1574,7 @@ function updateEnemies(gs: GameState, dt: number) {
         }
         // Fire
         e.fireCooldown -= dt;
-        if (e.fireCooldown <= 0 && distToPlayer < CONFIG.GRUNT.shotRange && p.alive) {
+        if (e.fireCooldown <= 0 && distToPlayer < CONFIG.GRUNT.shotRange && p.alive && e.hasLineOfSight !== false) {
           e.fireCooldown = CONFIG.GRUNT.fireRate;
           e.lastFireTime = gs.gameTime;
           gs.projectiles.push({
@@ -1589,9 +1590,9 @@ function updateEnemies(gs: GameState, dt: number) {
         break;
       }
       case 'swarmer': {
-        // Rush toward player
-        e.x += toPlayer.x * e.speed * dt;
-        e.y += toPlayer.y * e.speed * dt;
+        // Rush or flank according to the shared AI decision layer.
+        e.x += moveDir.x * e.speed * dt;
+        e.y += moveDir.y * e.speed * dt;
         // Ram damage on contact
         if (distToPlayer < p.radius + e.radius && p.alive) {
           damagePlayer(gs, CONFIG.SWARMER.ramDamage * dt * 3);
@@ -1609,7 +1610,7 @@ function updateEnemies(gs: GameState, dt: number) {
             }
             // Fire
             e.fireCooldown -= dt;
-            if (e.fireCooldown <= 0 && distToPlayer < CONFIG.LANCER.shotRange && p.alive) {
+            if (e.fireCooldown <= 0 && distToPlayer < CONFIG.LANCER.shotRange && p.alive && e.hasLineOfSight !== false) {
               e.fireCooldown = CONFIG.LANCER.fireRate;
               e.lastFireTime = gs.gameTime;
               gs.projectiles.push({
@@ -1623,7 +1624,7 @@ function updateEnemies(gs: GameState, dt: number) {
               SFX.playEnemyShot();
             }
             // Start telegraph when in range
-            if (distToPlayer < CONFIG.LANCER.dashDistance * 1.5 && p.alive) {
+            if (distToPlayer < CONFIG.LANCER.dashDistance * 1.5 && p.alive && e.hasLineOfSight !== false) {
               e.dashState = 'telegraph';
               e.dashTimer = CONFIG.LANCER.dashTelegraph;
               SFX.playLancerTelegraph();
@@ -1681,7 +1682,7 @@ function updateEnemies(gs: GameState, dt: number) {
         }
         // Fire
         e.fireCooldown -= dt;
-        if (e.fireCooldown <= 0 && distToPlayer < CONFIG.BASTION.shotRange && p.alive) {
+        if (e.fireCooldown <= 0 && distToPlayer < CONFIG.BASTION.shotRange && p.alive && e.hasLineOfSight !== false) {
           e.fireCooldown = CONFIG.BASTION.fireRate;
           e.lastFireTime = gs.gameTime;
           gs.projectiles.push({
