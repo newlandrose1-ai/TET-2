@@ -1,0 +1,230 @@
+# GREY FILTER / TANK EAT TANK
+## Build Stage 1 Handover — The Bite Foundation
+
+### Workshop Orientation
+
+Welcome to the workshop. We build for the art of it, the fun of it, and the rhythm of creating cool things—no commercial noise, no corporate fluff. You are operating under the Three Fs: Flow, Soul, and Art. The Master Document is our anchor. Don't guess, don't fake progress, and don't make boring or safe assumptions. If something is broken or blocking the fun, say it plainly. Acknowledge with: "Vibe check passed. Let's build."
+
+### 1. Your Immediate Assignment
+
+Prepare the implementation-ready design brief for Build Stage 1.
+
+DO NOT begin implementation yet.
+
+The user wants the game planned before further building. Stage 1 must have an explicit, approved scope and resolved implementation-critical rules before code begins.
+
+Identify missing decisions, offer focused recommendations, and obtain approval. Never silently turn a proposal into canon.
+
+### 2. Scope and Purpose
+
+The eventual vertical slice contains:
+- ONE mission.
+- ONE playable rig.
+- Deliberate gameplay, presentation, and quality.
+- Foundations that support later development without building the whole game now.
+
+Build Stage 1 is the first playable foundation within that slice, not the entire finished slice.
+
+Its purpose:
+Prove that driving, aiming, dashing, dash-killing, earning Bite charges, and chewing are rewarding in one memorable arena.
+
+Small in content does not mean careless in execution.
+
+### 3. Canon — Do Not Override
+
+Rigs are purposeful classes with distinct, explicitly taught combat loops.
+
+Current foundation rig candidates:
+- Bulwark: fastest and furthest dash in the game; rapid relocation and positioning.
+- Wulf: picks enemies from range, detaches the Pup, then closes with the shotgun. Detaching and reattaching grant a small, brief movement boost.
+- Ace: balanced baseline and jack-of-all-trades.
+
+Only ONE will be playable in the slice. Selection remains open.
+Echo, Tracker, and Apex are deferred.
+
+Combat:
+- ONLY dash kills award Bite charges.
+- Scrap does NOT award Bite charges.
+- The recorded charge cap is four; exact tier thresholds, expenditure, and award amounts still require definition.
+- Enemy tiers gate chew eligibility.
+- Some enemies can dash-execute the player.
+- Larger enemies can dash-kill hostile enemies using a standard dash-duel animation.
+- Biting belongs ONLY to the player and final boss.
+- Enemy dash kills are NOT bites.
+
+World:
+- Enemy factions are hostile to the player and one another.
+- The devouring thesis includes player aggression, enemy conflict, and environmental danger.
+- Freak-of-nature events must feel wild and uncontrollable, not neat and predictable.
+- These full-game principles do not automatically put every related feature into Stage 1.
+
+### 4. Level-Design Standard
+
+Name every level when planning begins.
+
+Every level must:
+- Provide ample room to dash freely.
+- Include breathing room for repositioning and reading combat.
+- Use an asymmetric layout.
+- Have a distinctive, memorable landmark.
+- Offer a specific gameplay or visual hook.
+- Keep cover and hazards from choking movement.
+
+Validate routes against actual rig footprint, dash distance, turning behaviour, and collision—not visual impression alone.
+
+Landmarks should support identity and orientation. They can influence combat without becoming mandatory choke points.
+
+### 5. Existing Mission Candidates — Not Selected
+
+LEVEL 01: Toxic Causeway
+- Top-down industrial arena concept.
+- Permanent acid zones, destructible cover, and solid cover.
+- Existing coordinate blockout needs a spacious-layout revision.
+- Original dimensions are reference material, not validated gameplay scale.
+- Solid-cover interpretation and landmark remain to be finalised.
+- If selected, permanent acid belongs in the foundation.
+- Permanent pools are separate from moving acid-rain events.
+
+Whiteout Switchyard
+- Proposed Mission 4, Snow Zone, King of the Hill.
+- Frozen derailment landmark.
+- Broad routes around the landmark and an exposed capture area.
+- Working title and layout proposal, not approved slice selection.
+- Proposed faction entry points are not a reason to automatically include faction combat.
+
+Bulwark plus Mission 1 Wave Based was recommended earlier.
+Neither that rig choice nor mission pairing has been approved.
+
+### 6. Proposed Stage 1 Contents
+
+Confirm this scope before implementation:
+
+- One playable rig with its approved loadout and signature mechanic.
+- Movement, aiming, dash, shooting, damage, and collision.
+- Dash-kill detection and Bite-charge awards.
+- Tier-gated chew interaction with explicit costs and effects.
+- Dash-duel behaviour if selected for this stage.
+- One named, asymmetric greybox arena with its landmark.
+- A small enemy roster with contrasting combat roles.
+- One mission objective and authored encounter progression.
+- Player entry, enemy deployment, victory, death, and restart.
+- Short in-play teaching of the rig’s loop.
+- Essential HUD and feedback for health, hits, dash readiness, charges, chew eligibility, and equipped abilities.
+- Readable placeholder presentation; no dependency on finished art.
+
+### 7. Proposed Stage 1 Exclusions
+
+These are stage exclusions, not permanent cuts from the game:
+
+- Additional playable rigs.
+- Rig-selection interface.
+- Campaign progression.
+- Hangar, workshop, and customisation.
+- Boss fights.
+- Advanced Vertex behaviour.
+- Faction-versus-faction encounters.
+- Full freak-of-nature event system.
+- Complete ordnance and gadget catalogue.
+- Cinematics and full environmental-art production.
+
+If the selected mission requires a signature system, explicitly revise scope rather than quietly omitting or adding it.
+
+### 8. Decisions Required Before Code
+
+Resolve with the user:
+
+1. Engine, target platform, input method, and available project/source files.
+2. Slice rig and exact weapons, abilities, strengths, and limitations.
+3. Slice mission, mode, landmark, and objective.
+4. Movement, aiming, camera, dash, and collision rules.
+5. Weapon damage, ammo, reload, and firing behaviour.
+6. Dash-kill conditions and duel outcomes.
+7. Charge award amount, cap, tier thresholds, spending, and reset rules.
+8. Chew activation, range, effects, interruption, and player protection rules.
+9. Enemy roster, behaviour, spawning, and encounter progression.
+10. Mission completion, death, and restart behaviour.
+11. Required tutorial, UI, audio, and visual feedback.
+12. Mission-specific hazards and destructible-cover rules.
+
+Label initial tuning values as proposed and untested.
+Do not present specified values as verified game feel.
+
+### 9. Existing Work and Access
+
+A first-pass Playground named "Grey Filter Rig Feel Sandbox" was created previously.
+
+Its existence does not verify:
+- Current accessibility.
+- Current source contents.
+- Correct dash-kill-only charge logic.
+- Distinct rig mechanics.
+- Suitability as the implementation foundation.
+
+Inspect available source before making claims or changes.
+Do not invent files, APIs, architecture, or an active localhost URL.
+
+### 10. Stage 1 Acceptance Criteria
+
+Provide evidence that:
+- The selected rig has a distinct, usable combat loop.
+- Intended dash routes remain spacious with actual collision enabled.
+- Only qualifying dash kills award charges, exactly once per kill.
+- Non-dash kills and scrap award no Bite charges.
+- Charge thresholds, costs, and chew eligibility match the approved rules.
+- Enemy interactions cannot leave the mission impossible to complete.
+- The mission supports completion, death, and clean restart.
+- The landmark aids orientation without choking movement.
+- Essential combat states are readable during play.
+
+Run the Vibe Check:
+- Flow: 0–2.
+- Soul: 0–2.
+- Art: 0–2.
+- Anchor Match: 0–2.
+- Clarity: 0–2.
+- Handover State: 0–2.
+
+Pass requires at least 10/12.
+Flow and Anchor Match must both equal 2.
+A zero in Flow, Anchor Match, or Clarity triggers a reset.
+
+Do not award verified scores without evidence.
+
+### 11. First Response Expected
+
+After the required acknowledgement:
+- Summarise the locked scope briefly.
+- Identify the unresolved build blockers.
+- Propose a rig and mission pairing with reasoning.
+- Ask for the first decisions needed to finish the brief.
+- Do not start coding.
+
+### Current Studio State
+
+#### The Focus
+- Complete and approve the Stage 1 design brief.
+
+#### Solid Elements
+- One-mission, one-rig slice scope.
+- Core rig identities.
+- Dash-kill-only Bite-charge rule.
+- Spacious, asymmetric levels with memorable landmarks.
+
+#### In the Works
+- Slice rig and mission selection.
+- Detailed combat and encounter specification.
+
+#### Messy / Broken
+- Toxic Causeway clearance concerns remain unresolved.
+- Existing sandbox compliance with current canon is unverified.
+
+#### Stuck / Waiting
+- Rig, mission, engine, platform, and input decisions.
+- Implementation-critical combat rules.
+
+#### On Deck
+- Approved implementation brief.
+- Stage 1 build after planning approval.
+
+#### Files in Play
+- No source paths verified in this handover.
