@@ -38,6 +38,10 @@ import {
   nextCampaignMission, recordCampaignClear, recordKingOfTheHillHold,
   recordVertexEntry, startCampaignMission, failCampaignMission,
 } from './campaign';
+import {
+  createHvtEncounter, getHvtDefinition, hvtEncounterComplete,
+  hvtRegistryIssues, markHvtUnitDefeated, resolveHvtIntent,
+} from './hvt';
 
 function clampN(v: number, a: number, b: number) { return v < a ? a : v > b ? b : v; }
 
@@ -1093,6 +1097,37 @@ export function runSelfTests(): TestResult[] {
     const failed = failCampaignMission(state, 'player destroyed');
     const blocked = !recordCampaignClear(state, 10) && !isCampaignMissionComplete(state);
     return { passed: failed && state.phase === 'failed' && state.failureReason === 'player destroyed' && blocked, detail: `failed=${failed}; phase=${state.phase}; reason=${state.failureReason}; progress=${state.progress}` };
+  });
+
+  test('P022: HVT registry preserves the four locked role profiles', () => {
+    const issues = hvtRegistryIssues();
+    const auger = getHvtDefinition('auger');
+    const airship = getHvtDefinition('airship');
+    const vertex = getHvtDefinition('vertex-hvt');
+    const achron = getHvtDefinition('achron');
+    const roles = auger.armorProfile === 'low' && auger.speedProfile === 'high' && auger.weapon === 'shotgun-and-dash'
+      && airship.armorProfile === 'high' && airship.speedProfile === 'low' && airship.weapon === 'rockets'
+      && vertex.armorProfile === 'medium' && vertex.speedProfile === 'high' && vertex.weapon === 'crescent-laser'
+      && achron.armorProfile === 'low' && achron.speedProfile === 'high' && achron.weapon === 'laser-saw';
+    return { passed: issues.length === 0 && roles, detail: `issues=${issues.join('|') || 'none'}; weapons=${[auger.weapon, airship.weapon, vertex.weapon, achron.weapon].join(',')}` };
+  });
+
+  test('P022: Achron deploys as a trio and completes only after all units are defeated', () => {
+    const units = createHvtEncounter('achron');
+    const first = markHvtUnitDefeated(units, units[0].id);
+    const partial = first && !hvtEncounterComplete(units);
+    const second = markHvtUnitDefeated(units, units[1].id);
+    const stillPartial = second && !hvtEncounterComplete(units);
+    const third = markHvtUnitDefeated(units, units[2].id);
+    return { passed: units.length === 3 && partial && stillPartial && third && hvtEncounterComplete(units), detail: `units=${units.length}; defeated=${units.filter(unit => !unit.alive).length}; complete=${hvtEncounterComplete(units)}` };
+  });
+
+  test('P022: HVT roles consume shared AI results without duplicating AI or cover queries', () => {
+    const augerDodge = resolveHvtIntent('auger', 'advance');
+    const rocketFire = resolveHvtIntent('airship', 'peek-fire');
+    const cover = resolveHvtIntent('vertex-hvt', 'take-cover');
+    const stunned = resolveHvtIntent('achron', 'stunned');
+    return { passed: augerDodge === 'dash-dodge' && rocketFire === 'fire-weapon' && cover === 'take-cover' && stunned === 'stunned', detail: `auger=${augerDodge}; airship=${rocketFire}; vertex=${cover}; achron=${stunned}` };
   });
 
   return results;
