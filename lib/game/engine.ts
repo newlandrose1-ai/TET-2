@@ -70,6 +70,9 @@ export interface GameState {
   waveTimer: number;
   entryTimer: number;
   gameTime: number;
+  // Short aggressive-play chain; expires quickly so it rewards momentum, not waiting.
+  killChain: number;
+  killChainTimer: number;
   // camera
   camX: number;
   camY: number;
@@ -201,6 +204,8 @@ export function createInitialState(canvasW: number, canvasH: number, selfTest: b
     waveTimer: 0,
     entryTimer: CONFIG.ENTRY_DURATION,
     gameTime: 0,
+    killChain: 0,
+    killChainTimer: 0,
     camX: start.x, camY: start.y,
     shakeAmount: 0,
     hitstopTimer: 0,
@@ -472,10 +477,14 @@ function damageEnemy(
     enemy.health = 0;
     enemy.alive = false;
     gs.stats.totalKills++;
+    gs.killChain = Math.min(gs.killChain + 1, 9);
+    gs.killChainTimer = 2.35;
+    gs.player.score += 100 + gs.killChain * 25;
     hitstop(gs, opts.crit ? 0.09 : 0.05);
     trauma(gs, opts.crit ? 0.55 : 0.25);
     addParticles(gs, enemy.x, enemy.y, 8, CONFIG.ENEMY_COLORS[enemy.type] ?? '#FF5252');
-    addFloatingText(gs, gs.player.x, gs.player.y - 50, 'KILL +1', '#39FF14');
+    addFloatingText(gs, gs.player.x, gs.player.y - 50, gs.killChain > 1 ? `CHAIN x${gs.killChain}` : 'KILL +1', gs.killChain > 1 ? '#FFD600' : '#39FF14');
+    if (gs.killChain > 1) haptics.light();
     SFX.playEnemyDeath();
     // Drop scrap
     gs.scraps.push({ id: eid(), x: enemy.x, y: enemy.y, alive: true });
@@ -749,6 +758,10 @@ export function update(gs: GameState, dt: number) {
 
   gs.gameTime += dt;
   gs.stats.timeElapsed += dt;
+  if (gs.killChainTimer > 0) {
+    gs.killChainTimer -= dt;
+    if (gs.killChainTimer <= 0) gs.killChain = 0;
+  }
   refreshAim(gs);
 
   // Screen shake decay (time-based: identical at any refresh rate)

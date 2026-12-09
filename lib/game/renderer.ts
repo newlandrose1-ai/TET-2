@@ -1077,6 +1077,18 @@ function drawHUD(ctx: CanvasRenderingContext2D, gs: GameState) {
     ctx.fillText(`CONTACTS ${contacts}`, W / 2, 64);
   }
 
+  if (gs.killChain > 0 && gs.waveState !== 'death' && gs.waveState !== 'victory') {
+    const chainW = 150;
+    const chainX = W / 2 - chainW / 2;
+    const chainY = 72;
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillRect(chainX, chainY, chainW, 18);
+    ctx.fillStyle = '#FFD600';
+    ctx.fillRect(chainX, chainY, chainW * Math.max(0, Math.min(1, gs.killChainTimer / 2.35)), 2);
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(`KILL CHAIN x${gs.killChain}`, W / 2, chainY + 13);
+  }
+
   // Time
   ctx.font = '11px monospace';
   ctx.fillText(`${gs.stats.timeElapsed.toFixed(1)}s`, W / 2, 48);
