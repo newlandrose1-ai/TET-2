@@ -214,6 +214,65 @@ export function runSelfTests(): TestResult[] {
     const n = Math.round(secs / DT);
     for (let i = 0; i < n; i++) { each?.(); update(gs, DT); }
   }
+  // ============================================================
+  // Stage 1 — Bulwark combat and Toxic Causeway mission loop
+  // ============================================================
+  test('S1: arcade WASD movement accelerates and releases cleanly', () => {
+    const gs = arena();
+    const y0 = gs.player.y;
+    gs.keys.add('KeyW');
+    step(gs, 0.2);
+    const moved = y0 - gs.player.y;
+    gs.keys.delete('KeyW');
+    step(gs, 0.4);
+    return { passed: moved > 20 && Math.abs(gs.player.vy) < 1, detail: `W moved ${moved.toFixed(1)} px; release velocity=${gs.player.vy.toFixed(2)}` };
+  });
+
+  test('S1: SPACE starts a standard dash with configured range and cooldown', () => {
+    const gs = arena();
+    gs.keys.add('KeyW');
+    gs.buffer.dash = CONFIG.INPUT_BUFFER;
+    step(gs, DT);
+    const p = gs.player;
+    return { passed: p.dashActive && !p.isLongDash && p.dashDistance === CONFIG.DASH_DISTANCE && p.dashCooldown > 0, detail: `active=${p.dashActive}, long=${p.isLongDash}, range=${p.dashDistance}, cooldown=${p.dashCooldown.toFixed(2)}` };
+  });
+
+  test('S1: SHIFT starts a separate double-distance long dash with 8 s cooldown', () => {
+    const gs = arena();
+    gs.keys.add('KeyW');
+    gs.buffer.longDash = CONFIG.INPUT_BUFFER;
+    step(gs, DT);
+    const p = gs.player;
+    return { passed: p.dashActive && p.isLongDash && p.dashDistance === CONFIG.LONG_DASH_DISTANCE && p.dashDistance === CONFIG.DASH_DISTANCE * 2 && p.longDashCooldown > 0, detail: `active=${p.dashActive}, long=${p.isLongDash}, range=${p.dashDistance}, long cooldown=${p.longDashCooldown.toFixed(2)}` };
+  });
+
+  test('S1: Astral Blade tethers, primes, and SPACE detonation converts damage to armour', () => {
+    const gs = arena();
+    const p = gs.player;
+    gs.mouseX = gs.canvasW / 2;
+    gs.mouseY = gs.canvasH / 2 - 80;
+    const e = createEnemy('grunt', p.x, p.y - 80);
+    e.speed = 0;
+    e.fireCooldown = 999;
+    gs.enemies.push(e);
+    gs.buffer.blade = CONFIG.INPUT_BUFFER;
+    step(gs, DT);
+    step(gs, 0.9);
+    const primed = !!gs.blade?.primed;
+    gs.buffer.dash = CONFIG.INPUT_BUFFER;
+    step(gs, DT * 2);
+    return { passed: primed && gs.blade === null && p.armour === CONFIG.BLADE_DETONATE_DAMAGE && e.health < e.maxHealth, detail: `primed=${primed}, blade active=${!!gs.blade}, enemy damage=${e.maxHealth - e.health}, armour=${p.armour}` };
+  });
+
+  test('S1: Toxic Causeway advances from breather to warning markers to active wave', () => {
+    const gs = arena();
+    gs.waveState = 'breather';
+    gs.waveTimer = 0;
+    update(gs, DT);
+    const warning = gs.waveState === 'spawning' && gs.spawnMarkers.length === 4;
+    step(gs, CONFIG.SPAWN_WARNING_TIME + DT);
+    return { passed: warning && gs.waveState === 'active' && gs.enemies.length === 4, detail: `warning=${warning}, state=${gs.waveState}, spawned=${gs.enemies.length}` };
+  });
   // Runs a full lock + execution; returns timings
   function runDevour(gs: GameState, chompEveryTick = false) {
     let lockAt = -1, endAt = -1, maxBite = 0, t = 0, maxShake = 0, minHp = Infinity;
