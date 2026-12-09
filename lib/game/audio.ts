@@ -35,7 +35,7 @@ export function playCannonFire() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
     osc.connect(gain).connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.1);
-  } catch(_) {}
+  } catch {}
 }
 
 export function playDashWhoosh() {
@@ -51,7 +51,7 @@ export function playDashWhoosh() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
     n.connect(filter).connect(gain).connect(ctx.destination);
     n.start(); n.stop(ctx.currentTime + 0.15);
-  } catch(_) {}
+  } catch {}
 }
 
 export function playDashKillCrunch() {
@@ -66,7 +66,7 @@ export function playDashKillCrunch() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.12);
     n.connect(filter).connect(gain).connect(ctx.destination);
     n.start(); n.stop(ctx.currentTime + 0.12);
-  } catch(_) {}
+  } catch {}
 }
 
 export function playBiteChomp(count: number) {
@@ -85,7 +85,7 @@ export function playBiteChomp(count: number) {
       osc.start(ctx.currentTime + delay);
       osc.stop(ctx.currentTime + delay + 0.08);
     }
-  } catch(_) {}
+  } catch {}
 }
 
 export function playBladeLaunch() {
@@ -100,7 +100,7 @@ export function playBladeLaunch() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
     osc.connect(gain).connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.25);
-  } catch(_) {}
+  } catch {}
 }
 
 export function playTetherHum() {
@@ -114,7 +114,7 @@ export function playTetherHum() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
     osc.connect(gain).connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.4);
-  } catch(_) {}
+  } catch {}
 }
 
 export function playDetonateBoom() {
@@ -138,7 +138,7 @@ export function playDetonateBoom() {
     gain2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
     osc.connect(gain2).connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.25);
-  } catch(_) {}
+  } catch {}
 }
 
 export function playAcidSizzle() {
@@ -153,7 +153,7 @@ export function playAcidSizzle() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
     n.connect(filter).connect(gain).connect(ctx.destination);
     n.start(); n.stop(ctx.currentTime + 0.2);
-  } catch(_) {}
+  } catch {}
 }
 
 export function playEnemyDeath() {
@@ -168,7 +168,7 @@ export function playEnemyDeath() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
     osc.connect(gain).connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.15);
-  } catch(_) {}
+  } catch {}
 }
 
 export function playWaveHorn() {
@@ -184,7 +184,7 @@ export function playWaveHorn() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
     osc.connect(gain).connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.5);
-  } catch(_) {}
+  } catch {}
 }
 
 export function playVictoryFanfare() {
@@ -202,7 +202,7 @@ export function playVictoryFanfare() {
       osc.start(ctx.currentTime + i * 0.15);
       osc.stop(ctx.currentTime + i * 0.15 + 0.3);
     });
-  } catch(_) {}
+  } catch {}
 }
 
 export function playDeathThud() {
@@ -217,7 +217,7 @@ export function playDeathThud() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
     osc.connect(gain).connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.4);
-  } catch(_) {}
+  } catch {}
 }
 
 export function playEnemyShot() {
@@ -232,7 +232,7 @@ export function playEnemyShot() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.06);
     osc.connect(gain).connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.06);
-  } catch(_) {}
+  } catch {}
 }
 
 export function playLancerTelegraph() {
@@ -248,7 +248,7 @@ export function playLancerTelegraph() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.0);
     osc.connect(gain).connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 1.0);
-  } catch(_) {}
+  } catch {}
 }
 
 /** Chunky single-shell load clack (shell-by-shell shotgun reload). */
@@ -273,7 +273,7 @@ export function playShellLoad() {
     g2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
     osc.connect(g2).connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.1);
-  } catch (_) {}
+  } catch {}
 }
 
 // ── Stage 3: Smart Cover / stun / grapple (placeholder cues) ──
@@ -290,7 +290,7 @@ export function playCoverBreak() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
     n.connect(filter).connect(gain).connect(ctx.destination);
     n.start(); n.stop(ctx.currentTime + 0.25);
-  } catch(_) {}
+  } catch {}
 }
 
 export function playStun() {
@@ -307,7 +307,7 @@ export function playStun() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
     osc.connect(gain).connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.4);
-  } catch(_) {}
+  } catch {}
 }
 
 export function playGrapple() {
@@ -322,5 +322,5 @@ export function playGrapple() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.14);
     osc.connect(gain).connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.14);
-  } catch(_) {}
+  } catch {}
 }

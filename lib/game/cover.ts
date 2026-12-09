@@ -109,6 +109,7 @@ export function blocksHullSegment(gs: GameState, x0: number, y0: number, x1: num
  * Returns the nearest blocking cover or null.
  */
 export function blocksCannonLine(gs: GameState, x0: number, y0: number, x1: number, y1: number, _shooter: string): CoverBlock | null {
+  void _shooter;
   let best: CoverBlock | null = null, bestT = 2;
   for (const c of gs.solidCover) {
     if (!c.alive) continue;

@@ -32,15 +32,11 @@ function norm(v: Vec2): Vec2 {
   return { x: v.x / d, y: v.y / d };
 }
 function angleDiff(a: number, b: number): number {
-  let d = ((b - a) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+  const d = ((b - a) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
   return d;
 }
 function lerp(a: number, b: number, t: number) { return a + (b - a) * t; }
-function approach(v: number, target: number, step: number) {
-  return v < target ? Math.min(v + step, target) : Math.max(v - step, target);
-}
 function clamp(v: number, min: number, max: number) { return Math.max(min, Math.min(max, v)); }
-function randRange(min: number, max: number) { return min + Math.random() * (max - min); }
 function pointInRect(px: number, py: number, rx: number, ry: number, rw: number, rh: number) {
   return px >= rx && px <= rx + rw && py >= ry && py <= ry + rh;
 }
@@ -374,6 +370,7 @@ export function isDevourEligible(e: Enemy): boolean {
 // Damage player (armour first)
 // ============================================================
 function damagePlayer(gs: GameState, amount: number, source: string = '') {
+  void source;
   if (gs.player.invulnerable || !gs.player.alive) return;
   gs.stats.damageTaken += amount;
   if (gs.player.armour > 0) {
@@ -482,6 +479,7 @@ function pushOutOfGullet(x: number, y: number, r: number, gullet: GulletLandmark
 // ============================================================
 // Stage 3: `_isDashing` is kept for call-site compatibility; dashes no longer bypass Smart Cover.
 function resolveCircleCollision(gs: GameState, x: number, y: number, r: number, _isDashing: boolean = false): Vec2 {
+  void _isDashing;
   let px = x, py = y;
   // Arena walls
   const wt = CONFIG.ARENA_WALL_THICKNESS;
@@ -773,7 +771,7 @@ export function update(gs: GameState, dt: number) {
   updateBlade(gs, dt);
 
   // === SCRAPS ===
-  updateScraps(gs, dt);
+  updateScraps(gs);
 
   // === ACID DAMAGE (continuous) ===
   if (gs.player.alive && !gs.player.dashActive) {
@@ -1460,8 +1458,6 @@ function updateDevourExecution(gs: GameState, dt: number) {
 function handleDuel(gs: GameState, lancer: Enemy) {
   const p = gs.player;
   // Both are dashing; check angle between them
-  const playerToLancer = Math.atan2(lancer.y - p.y, lancer.x - p.x);
-  const lancerToPlayer = Math.atan2(p.y - lancer.y, p.x - lancer.x);
   const playerDashAngle = Math.atan2(p.dashDir.y, p.dashDir.x);
   const lancerDashAngle = Math.atan2(lancer.dashDir?.y ?? 0, lancer.dashDir?.x ?? 0);
 
@@ -1862,7 +1858,7 @@ function detonateBlade(gs: GameState) {
 // ============================================================
 // Scraps
 // ============================================================
-function updateScraps(gs: GameState, dt: number) {
+function updateScraps(gs: GameState) {
   for (let i = gs.scraps.length - 1; i >= 0; i--) {
     const s = gs.scraps[i];
     if (!s.alive) { gs.scraps.splice(i, 1); continue; }
@@ -1972,7 +1968,7 @@ export async function saveRunStats(gs: GameState, outcome: string) {
         scrapCollected: gs.stats.scrapCollected,
       }),
     });
-  } catch (_) {
+  } catch {
     // Non-critical
   }
 }
