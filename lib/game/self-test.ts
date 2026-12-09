@@ -20,6 +20,10 @@ import {
   createWulfState, detachPup, tickPupBoost, grantShellBonus, deploySafeZone,
   markGrappleSetup, WULF_SAFE_ZONE_CAP,
 } from './wulf';
+import {
+  createWulfTutorial, completeWulfTutorialStep, skipWulfTutorial,
+  isWulfTutorialComplete, auditWulfTutorial, getWulfTutorialInstructions,
+} from './wulfTutorial';
 
 function clampN(v: number, a: number, b: number) { return v < a ? a : v > b ? b : v; }
 
@@ -976,6 +980,23 @@ export function runSelfTests(): TestResult[] {
     const wulf = createWulfState();
     markGrappleSetup(wulf);
     return { passed: wulf.grappleSetUpDevour && !wulf.grappleChargeAwarded, detail: `setup=${wulf.grappleSetUpDevour}; chargeAwarded=${wulf.grappleChargeAwarded}` };
+  });
+
+  test('P018: Wulf tutorial advances through all six contract beats', () => {
+    const tutorial = createWulfTutorial();
+    const wulf = createWulfState();
+    const steps = getWulfTutorialInstructions().map(item => item.step);
+    const advanced = steps.map(step => completeWulfTutorialStep(tutorial, step));
+    const issues = auditWulfTutorial(tutorial, wulf);
+    return { passed: advanced.every(Boolean) && isWulfTutorialComplete(tutorial) && issues.length === 0, detail: `steps=${steps.length}; advanced=${advanced.every(Boolean)}; complete=${isWulfTutorialComplete(tutorial)}; issues=${issues.join('|') || 'none'}` };
+  });
+
+  test('P018: Wulf tutorial rejects out-of-order completion and supports skip', () => {
+    const tutorial = createWulfTutorial();
+    const outOfOrder = completeWulfTutorialStep(tutorial, 'ammo');
+    skipWulfTutorial(tutorial);
+    const issues = auditWulfTutorial(tutorial, createWulfState());
+    return { passed: !outOfOrder && tutorial.step === 'complete' && isWulfTutorialComplete(tutorial) && issues.length === 0, detail: `outOfOrder=${outOfOrder}; step=${tutorial.step}; skipped=${tutorial.skipped}; issues=${issues.length}` };
   });
 
   return results;
