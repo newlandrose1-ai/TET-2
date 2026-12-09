@@ -56,6 +56,10 @@ import {
   targetHealthBand, targetVerticalHudAudit, tickTargetVerticalHud, shotgunPipActive,
   writeTargetVerticalReticleGeometry,
 } from './targetVerticalHud';
+import {
+  advanceLaunchMenu, createLaunchFlow, launchFlowAudit, selectLaunchMenu,
+  tickLaunchFlow,
+} from './launchFlow';
 
 function clampN(v: number, a: number, b: number) { return v < a ? a : v > b ? b : v; }
 
@@ -1257,6 +1261,25 @@ export function runSelfTests(): TestResult[] {
     writeTargetVerticalReticleGeometry(geometry, 100, 80, 1);
     const tight = geometry.leftX > 86 && geometry.rightX < 114;
     return { passed: open && tight, detail: `open=${open}; tight=${tight}; center=${geometry.centerX},${geometry.centerY}` };
+  });
+
+  test('P026: launch intro is full-length and non-skippable, then enters HUNGRY and ready phases', () => {
+    const flow = createLaunchFlow();
+    tickLaunchFlow(flow, 2.99);
+    const stillIntro = flow.phase === 'intro' && !flow.introComplete;
+    tickLaunchFlow(flow, 0.01);
+    const hungry = flow.phase === 'hungry' && flow.introComplete;
+    tickLaunchFlow(flow, 1.2);
+    return { passed: stillIntro && hungry && flow.phase === 'ready', detail: `2.99s intro=${stillIntro}; 3.00s hungry=${hungry}; hungry phase resolved=${flow.phase === 'ready'}` };
+  });
+
+  test('P026: safe menu exposes only start mission plus review-marked destinations', () => {
+    const flow = createLaunchFlow();
+    flow.phase = 'menu';
+    const next = advanceLaunchMenu(flow, 1);
+    const review = selectLaunchMenu(flow);
+    const audit = launchFlowAudit();
+    return { passed: next === 'gadgets' && review === 'needs-review' && audit.length === 0, detail: `next=${next}; gadgets result=${review}; audit=${audit.length}` };
   });
 
   return results;
