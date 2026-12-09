@@ -449,6 +449,20 @@ export function runSelfTests(): TestResult[] {
     return { passed: ok, detail: `killed=${!e.alive}, shotgunKills=${gs.stats.shotgunKills}, bloodlust=${p.bloodlust}, chew=${p.biteCharges}, shells=${p.shells}` };
   });
 
+  // 28. Point-blank cannon crit kill → Bloodlust, not Chew
+  test('S2: Point-blank cannon critical kill feeds Bloodlust, not Chew', () => {
+    const gs = arena();
+    step(gs, DT); // establish the real turret aim before placing the target
+    const a = gs.player.turretAngle;
+    const e = inertLancer(gs, Math.cos(a) * 70, Math.sin(a) * 70);
+    e.health = 1;
+    gs.buffer.fire = CONFIG.INPUT_BUFFER;
+    step(gs, 0.2); // projectile reaches the point-blank target
+    const p = gs.player;
+    const ok = !e.alive && gs.stats.crits === 1 && p.bloodlust === CONFIG.BLOODLUST_PER_CRIT && p.devourCharges === 0 && p.biteCharges === 0;
+    return { passed: ok, detail: `killed=${!e.alive}, crits=${gs.stats.crits}, bloodlust=${p.bloodlust}, devour=${p.devourCharges}, chew=${p.biteCharges}` };
+  });
+
   // 29. Shotgun cone = consistent damage zone with falloff; point-blank one-hits Tier 2, not Tier 3
   test('S2: Shotgun point-blank one-hits a Lancer (T2) but not a Bastion (T3); falloff at range', () => {
     const gs = arena();
