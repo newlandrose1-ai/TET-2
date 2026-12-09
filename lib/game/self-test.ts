@@ -28,6 +28,10 @@ import {
   createAceState, switchAceArmament, fireAceCannon, fireAceShotgun,
   throwAceMolotov, resolveAceMolotov, advanceAceLoop,
 } from './ace';
+import {
+  createAceTutorial, completeAceTutorialStep, skipAceTutorial,
+  isAceTutorialComplete, auditAceTutorial, getAceTutorialInstructions,
+} from './aceTutorial';
 
 function clampN(v: number, a: number, b: number) { return v < a ? a : v > b ? b : v; }
 
@@ -1025,6 +1029,23 @@ export function runSelfTests(): TestResult[] {
     const maintain = advanceAceLoop(ace, 'hold');
     const destroy = advanceAceLoop(ace, 'break');
     return { passed: first !== null && second === null && resolved && third !== null && maintain === 'maintain' && destroy === 'destroy', detail: `first=${!!first}; secondBlocked=${second === null}; resolved=${resolved}; third=${!!third}; phase=${destroy}` };
+  });
+
+  test('P020: Ace tutorial advances through the intended control loop', () => {
+    const tutorial = createAceTutorial();
+    const ace = createAceState();
+    const steps = getAceTutorialInstructions().map(item => item.step);
+    const advanced = steps.map(step => completeAceTutorialStep(tutorial, step));
+    const issues = auditAceTutorial(tutorial, ace);
+    return { passed: advanced.every(Boolean) && isAceTutorialComplete(tutorial) && issues.length === 0, detail: `steps=${steps.length}; advanced=${advanced.every(Boolean)}; complete=${isAceTutorialComplete(tutorial)}; issues=${issues.join('|') || 'none'}` };
+  });
+
+  test('P020: Ace tutorial rejects out-of-order completion and supports skip', () => {
+    const tutorial = createAceTutorial();
+    const outOfOrder = completeAceTutorialStep(tutorial, 'molotov');
+    skipAceTutorial(tutorial);
+    const issues = auditAceTutorial(tutorial, createAceState());
+    return { passed: !outOfOrder && tutorial.step === 'complete' && isAceTutorialComplete(tutorial) && issues.length === 0, detail: `outOfOrder=${outOfOrder}; step=${tutorial.step}; skipped=${tutorial.skipped}; issues=${issues.length}` };
   });
 
   return results;
