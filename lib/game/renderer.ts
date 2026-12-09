@@ -134,6 +134,42 @@ function hazardStripes(ctx: CanvasRenderingContext2D, x: number, y: number, w: n
   ctx.restore();
 }
 
+// Presentation-only deck markings. These use fixed spacing and do not create
+// entities, alter collision, or encode new arena geometry.
+function drawIndustrialWayfinding(ctx: CanvasRenderingContext2D, width: number, height: number, wall: number) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(wall + 2, wall + 2, width - wall * 2 - 4, height - wall * 2 - 4);
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(139,178,214,0.11)';
+  ctx.lineWidth = 2;
+  for (let x = 256; x < width; x += 512) {
+    ctx.beginPath(); ctx.moveTo(x, wall); ctx.lineTo(x, height - wall); ctx.stroke();
+  }
+  for (let y = 256; y < height; y += 512) {
+    ctx.beginPath(); ctx.moveTo(wall, y); ctx.lineTo(width - wall, y); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(220,160,55,0.22)';
+  ctx.lineWidth = 5;
+  ctx.setLineDash([44, 28]);
+  ctx.beginPath(); ctx.moveTo(wall + 80, height * 0.25); ctx.lineTo(width - wall - 80, height * 0.25); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(wall + 80, height * 0.75); ctx.lineTo(width - wall - 80, height * 0.75); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function drawPoolWarning(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.save();
+  ctx.translate(x + r * 0.58, y - r * 0.58);
+  ctx.rotate(Math.PI / 4);
+  ctx.fillStyle = 'rgba(15,24,12,0.82)';
+  ctx.fillRect(-7, -7, 14, 14);
+  ctx.strokeStyle = 'rgba(190,255,130,0.75)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-5, -5, 10, 10);
+  ctx.restore();
+}
+
 export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) {
   const W = gs.canvasW;
   const H = gs.canvasH;
@@ -201,6 +237,7 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
   ctx.strokeStyle = 'rgba(0,0,0,0.6)';
   ctx.lineWidth = 3;
   ctx.strokeRect(wt, wt, AW - wt * 2, AH - wt * 2);
+  drawIndustrialWayfinding(ctx, AW, AH, wt);
 
   // === ACID POOLS: dark rim, glowing toxic core, bubbles ===
   const t = gs.gameTime;
@@ -217,6 +254,7 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
     ctx.strokeStyle = 'rgba(57,255,20,0.55)';
     ctx.lineWidth = 2;
     ctx.stroke();
+    drawPoolWarning(ctx, pool.x, pool.y, r);
     const ripple = (t * 0.6 + pool.x * 0.001) % 1;
     ctx.strokeStyle = `rgba(180,255,120,${0.35 * (1 - ripple)})`;
     ctx.beginPath(); ctx.arc(pool.x, pool.y, r * ripple, 0, TAU); ctx.stroke();
@@ -248,6 +286,11 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
     ctx.stroke();
     ctx.strokeStyle = 'rgba(0,0,0,0.6)';
     ctx.strokeRect(c.x, c.y, c.width, c.height);
+    ctx.strokeStyle = 'rgba(161,193,220,0.38)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(c.x + 4, c.y + 4); ctx.lineTo(c.x + c.width - 4, c.y + 4);
+    ctx.stroke();
     ctx.fillStyle = 'rgba(160,165,170,0.5)';
     for (const [bx, by] of [[c.x + 7, c.y + 7], [c.x + c.width - 7, c.y + 7], [c.x + 7, c.y + c.height - 7], [c.x + c.width - 7, c.y + c.height - 7]]) {
       ctx.beginPath(); ctx.arc(bx, by, 2.2, 0, TAU); ctx.fill();
@@ -510,6 +553,8 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
     ctx.globalAlpha = 1;
     ctx.fillStyle = proj.color;
     ctx.beginPath(); ctx.arc(proj.x, proj.y, proj.radius, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath(); ctx.arc(proj.x, proj.y, Math.max(1, proj.radius * 0.35), 0, TAU); ctx.fill();
   }
   ctx.lineCap = 'butt';
 
@@ -531,8 +576,17 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
       ctx.strokeRect(-w * 0.5, -h * 0.5, w, h);
       ctx.restore();
     } else if (pt.kind === 'muzzle') {
+      const speed = Math.hypot(pt.vx, pt.vy) || 1;
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(Math.atan2(pt.vy / speed, pt.vx / speed));
       ctx.fillStyle = pt.color;
-      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.radius * k, 0, TAU); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(pt.radius * 2.8 * k, 0);
+      ctx.lineTo(-pt.radius * 0.8 * k, pt.radius * 1.1 * k);
+      ctx.lineTo(-pt.radius * 0.8 * k, -pt.radius * 1.1 * k);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
     } else {
       ctx.fillStyle = pt.color;
       ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.radius * k, 0, TAU); ctx.fill();

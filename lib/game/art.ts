@@ -53,7 +53,7 @@ export function mulberry32(seed: number) {
   };
 }
 
-// 512px repeating floor tile: graphite deck plates, seams, rivets, rust bloom, oil
+// 512px repeating floor tile: cold gunmetal deck plates, seams, rivets, rust bloom, oil
 let floorTile: HTMLCanvasElement | null = null;
 function buildFloorTile(): HTMLCanvasElement {
   const S = 512;
@@ -62,14 +62,14 @@ function buildFloorTile(): HTMLCanvasElement {
   c.height = S;
   const x = c.getContext('2d')!;
   const rnd = mulberry32(7331);
-  x.fillStyle = '#23211f';
+  x.fillStyle = '#20262e';
   x.fillRect(0, 0, S, S);
   // per-plate tone variation
   const P = 128;
   for (let py = 0; py < S; py += P) {
     for (let px = 0; px < S; px += P) {
       const v = Math.floor(rnd() * 10);
-      x.fillStyle = `rgb(${34 + v},${32 + v},${30 + v})`;
+      x.fillStyle = `rgb(${31 + v},${37 + v},${45 + v})`;
       x.fillRect(px + 1, py + 1, P - 2, P - 2);
     }
   }
@@ -78,13 +78,13 @@ function buildFloorTile(): HTMLCanvasElement {
     const cx = rnd() * S, cy = rnd() * S, r = 10 + rnd() * 50;
     const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
     const rust = rnd() < 0.5;
-    g.addColorStop(0, rust ? 'rgba(120,58,24,0.16)' : 'rgba(0,0,0,0.22)');
+    g.addColorStop(0, rust ? 'rgba(177,105,35,0.12)' : 'rgba(0,0,0,0.24)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = g;
     x.fillRect(cx - r, cy - r, r * 2, r * 2);
   }
   // fine scratches
-  x.strokeStyle = 'rgba(255,255,255,0.035)';
+  x.strokeStyle = 'rgba(185,210,235,0.045)';
   x.lineWidth = 1;
   for (let i = 0; i < 90; i++) {
     const sx = rnd() * S, sy = rnd() * S, a = rnd() * Math.PI, l = 6 + rnd() * 26;
@@ -108,7 +108,7 @@ function buildFloorTile(): HTMLCanvasElement {
       for (const [ox, oy] of [[8, 8], [P - 8, 8], [8, P - 8], [P - 8, P - 8]]) {
         x.fillStyle = 'rgba(0,0,0,0.5)';
         x.beginPath(); x.arc(px + ox + 0.6, py + oy + 0.6, 2.2, 0, Math.PI * 2); x.fill();
-        x.fillStyle = 'rgba(160,155,150,0.25)';
+        x.fillStyle = 'rgba(165,185,205,0.25)';
         x.beginPath(); x.arc(px + ox, py + oy, 1.6, 0, Math.PI * 2); x.fill();
       }
     }
