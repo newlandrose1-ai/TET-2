@@ -61,6 +61,7 @@ import {
   tickLaunchFlow,
 } from './launchFlow';
 import { balanceLabAudit, runBalanceLab } from './balanceLab';
+import { hasInventedRuntimeRoute, mvpIntegrationAudit, MVP_SYSTEM_INTEGRATIONS } from './mvpIntegrationAudit';
 
 function clampN(v: number, a: number, b: number) { return v < a ? a : v > b ? b : v; }
 
@@ -1298,6 +1299,17 @@ export function runSelfTests(): TestResult[] {
     const reload = report.reload.emptyToFirstShell === CONFIG.SHOTGUN_RELOAD_PER_SHELL && report.reload.emptyToFull === CONFIG.SHOTGUN_RELOAD_PER_SHELL * CONFIG.SHOTGUN_SHELLS;
     const devour = report.devour.chargesAtCap === CONFIG.DEVOUR_CAP && report.devour.killsPerCharge === 7;
     return { passed: reload && devour && audit.length === 0, detail: `reload first/full=${report.reload.emptyToFirstShell}/${report.reload.emptyToFull}s; kills per charge=${report.devour.killsPerCharge}; cap=${report.devour.chargesAtCap}; audit=${audit.join('|') || 'none'}` };
+  });
+
+  test('P028: MVP integration audit keeps the live Bulwark anchor and Mission 5 cap explicit', () => {
+    const bulwark = MVP_SYSTEM_INTEGRATIONS.find(system => system.id === 'bulwark');
+    const missions = MVP_SYSTEM_INTEGRATIONS.find(system => system.id === 'missions-1-5');
+    const audit = mvpIntegrationAudit();
+    return { passed: bulwark?.status === 'runtime' && missions?.status === 'pure-contract' && audit.length === 0, detail: `bulwark=${bulwark?.status}; missions1-5=${missions?.status}; audit=${audit.join('|') || 'none'}` };
+  });
+
+  test('P028: integration audit does not invent absent MenuFX, Godot, or Unity runtime routes', () => {
+    return { passed: !hasInventedRuntimeRoute(), detail: `invented route=${hasInventedRuntimeRoute()}` };
   });
 
   return results;
