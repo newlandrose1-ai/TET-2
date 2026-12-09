@@ -1,0 +1,26 @@
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model RunStats {
+  id              String   @id @default(cuid())
+  createdAt       DateTime @default(now())
+  outcome         String   // "victory" | "death" | "restart"
+  waveReached     Int
+  timeElapsed     Float    // seconds
+  dashKills       Int      @default(0)
+  totalKills      Int      @default(0)
+  chargesEarned   Int      @default(0)
+  chargesSpent    Int      @default(0)
+  chewsPerformed  Int      @default(0)
+  armourGained    Int      @default(0)
+  damageDealt     Float    @default(0)
+  damageTaken     Float    @default(0)
+  scrapCollected  Int      @default(0)
+}

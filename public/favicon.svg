@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <clipPath id="notch">
+      <path d="M 32 0 L 224 0 Q 256 0 256 32 L 256 224 Q 256 256 224 256 L 32 256 Q 0 256 0 224 L 0 32 Q 0 0 32 0 Z M 220 10 L 220 30 L 230 20 L 240 20 L 240 30 L 230 40 L 240 40 L 240 50 L 230 50 L 220 60 L 220 80 L 240 60 L 256 60 L 256 40 L 240 40 L 240 20 L 256 20 L 256 0 L 236 0 Z"/>
+    </clipPath>
+  </defs>
+  <rect width="256" height="256" fill="#1a1a2e" clip-path="url(#notch)"/>
+  <text x="128" y="180" font-family="Arial Black, sans-serif" font-size="140" font-weight="900" fill="#39FF14" text-anchor="middle" letter-spacing="-8">GF</text>
+</svg>

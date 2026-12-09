@@ -24,8 +24,11 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ id: record?.id });
   } catch (err: any) {
-    console.error('Stats save error:', err?.message ?? err);
-    return NextResponse.json({ error: 'Failed to save stats' }, { status: 500 });
+    // The game is also intended to run as a database-free vertical slice. Keep
+    // a missing DATABASE_URL or unavailable database from turning a finished
+    // run into a client-visible error; persistence becomes an optional layer.
+    console.warn('Stats persistence unavailable:', err?.message ?? err);
+    return NextResponse.json({ id: null, persisted: false }, { status: 202 });
   }
 }
 
@@ -37,7 +40,7 @@ export async function GET() {
     });
     return NextResponse.json(stats ?? []);
   } catch (err: any) {
-    console.error('Stats fetch error:', err?.message ?? err);
-    return NextResponse.json([], { status: 500 });
+    console.warn('Stats persistence unavailable:', err?.message ?? err);
+    return NextResponse.json([]);
   }
 }

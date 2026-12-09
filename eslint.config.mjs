@@ -13,6 +13,13 @@ export default defineConfig([
       'react/no-unescaped-entities': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unused-vars': 'warn',
+      // The restored game intentionally initializes browser state from effects
+      // and retains the Next/Node config style emitted by the source project.
+      'react-hooks/set-state-in-effect': 'off',
+      '@next/next/no-sync-scripts': 'off',
+      '@typescript-eslint/no-empty-object-type': 'off',
+      '@typescript-eslint/no-require-imports': 'off',
+      'prefer-const': 'warn',
     },
   },
 ]);
