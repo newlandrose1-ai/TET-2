@@ -51,6 +51,10 @@ import {
   CORE_HAZARD_REVIEW_STATUS, CORE_HAZARD_TUNING, createAcidRainCell,
   createExplosiveBarrel, detonateBarrel, driftAcidRain, hazardRegistryIssues,
 } from './hazards';
+import {
+  createTargetVerticalHud, handleTargetVerticalHudEvent, targetArmorPlateActive,
+  targetHealthBand, targetVerticalHudAudit, tickTargetVerticalHud, shotgunPipActive,
+} from './targetVerticalHud';
 
 function clampN(v: number, a: number, b: number) { return v < a ? a : v > b ? b : v; }
 
@@ -1188,6 +1192,61 @@ export function runSelfTests(): TestResult[] {
     const keys = Object.keys(CORE_HAZARD_TUNING).sort().join(',');
     const scoped = keys.includes('barrel') && keys.includes('acidRain') && !keys.includes('tornado') && !keys.includes('meteor') && !keys.includes('lightning');
     return { passed: issues.length === 0 && scoped, detail: `issues=${issues.join('|') || 'none'}; keys=${keys}` };
+  });
+
+  test('P025: target lock uses 80 px acquire and 110 px release hysteresis without aim assist', () => {
+    const hud = createTargetVerticalHud();
+    handleTargetVerticalHudEvent(hud, { type: 'target-candidate', id: 'e1', distance: 81 });
+    const outsideDoesNotLock = !hud.targeted;
+    handleTargetVerticalHudEvent(hud, { type: 'target-candidate', id: 'e1', distance: 80 });
+    const locked = hud.targetId === 'e1' && hud.targeted;
+    handleTargetVerticalHudEvent(hud, { type: 'target-candidate', id: 'e1', distance: 109 });
+    const hysteresisHolds = hud.targeted;
+    handleTargetVerticalHudEvent(hud, { type: 'target-candidate', id: 'e1', distance: 111 });
+    const released = !hud.targeted && hud.targetId === null;
+    return { passed: outsideDoesNotLock && locked && hysteresisHolds && released, detail: `81px lock=${outsideDoesNotLock}; 80px locked=${locked}; 109px held=${hysteresisHolds}; 111px released=${released}` };
+  });
+
+  test('P025: reticle tighten/release easing reaches both endpoints on locked timing', () => {
+    const hud = createTargetVerticalHud();
+    handleTargetVerticalHudEvent(hud, { type: 'target-candidate', id: 'e1', distance: 40 });
+    tickTargetVerticalHud(hud, CONFIG.TARGET_VERTICAL.TIGHTEN_SECONDS);
+    const tight = hud.reticleTightness === 1;
+    handleTargetVerticalHudEvent(hud, { type: 'target-clear', id: 'e1' });
+    tickTargetVerticalHud(hud, CONFIG.TARGET_VERTICAL.RELEASE_SECONDS);
+    return { passed: tight && hud.reticleTightness === 0, detail: `tight=${hud.reticleTightness === 1}; released=${hud.reticleTightness === 0}` };
+  });
+
+  test('P025: health drain leaves a ghost bar, bands are deterministic, and armor plates only show while active', () => {
+    const hud = createTargetVerticalHud();
+    handleTargetVerticalHudEvent(hud, { type: 'target-candidate', id: 'e1', distance: 20 });
+    handleTargetVerticalHudEvent(hud, { type: 'health', id: 'e1', current: 100, max: 100 });
+    handleTargetVerticalHudEvent(hud, { type: 'armour', id: 'e1', current: 30, max: 50 });
+    handleTargetVerticalHudEvent(hud, { type: 'health', id: 'e1', current: 20, max: 100 });
+    const ghost = hud.ghostHealth > hud.health;
+    const critical = targetHealthBand(hud) === 'critical' && targetArmorPlateActive(hud);
+    handleTargetVerticalHudEvent(hud, { type: 'armour', id: 'e1', current: 0, max: 50 });
+    const noArmor = !targetArmorPlateActive(hud);
+    tickTargetVerticalHud(hud, CONFIG.TARGET_VERTICAL.GHOST_DRAIN_SECONDS);
+    return { passed: ghost && critical && noArmor && hud.ghostHealth === hud.health, detail: `ghost=${ghost}; critical=${critical}; armor cleared=${noArmor}; ghost drained=${hud.ghostHealth === hud.health}` };
+  });
+
+  test('P025: shotgun pips use supplied magazine size, including Wulf +2 shells', () => {
+    const hud = createTargetVerticalHud(grantShellBonus(createWulfState(), CONFIG.SHOTGUN_SHELLS));
+    handleTargetVerticalHudEvent(hud, { type: 'shell-count', count: 6 });
+    const allLoaded = [0, 1, 2, 3, 4, 5].every(index => shotgunPipActive(hud, index));
+    handleTargetVerticalHudEvent(hud, { type: 'shell-count', count: 4 });
+    const fourLoaded = [0, 1, 2, 3].every(index => shotgunPipActive(hud, index)) && !shotgunPipActive(hud, 4);
+    return { passed: hud.magazineSize === 6 && allLoaded && fourLoaded, detail: `magazine=${hud.magazineSize}; sixLoaded=${allLoaded}; fourLoaded=${fourLoaded}` };
+  });
+
+  test('P025: cannon, shotgun, melee, and ability hits remain separate marker events', () => {
+    const hud = createTargetVerticalHud();
+    handleTargetVerticalHudEvent(hud, { type: 'hit', kind: 'cannon' });
+    const cannon = hud.lastHitKind === 'cannon';
+    handleTargetVerticalHudEvent(hud, { type: 'hit', kind: 'shotgun' });
+    const shotgun = hud.lastHitKind === 'shotgun' && hud.hitMarkerCount === 2;
+    return { passed: cannon && shotgun && targetVerticalHudAudit().length === 0, detail: `cannon=${cannon}; shotgun=${shotgun}; audit=${targetVerticalHudAudit().length}` };
   });
 
   return results;

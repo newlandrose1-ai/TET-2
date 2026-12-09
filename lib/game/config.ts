@@ -239,6 +239,27 @@ export const CONFIG = {
   RETICLE_READY_SCALE: 1.25,
   RETICLE_COLOR: '#E0F7FA',
 
+  // Target Vertical HUD — one contract block; values are locked by P025 unless marked provisional.
+  TARGET_VERTICAL: {
+    RETICLE_HALF_WIDTH: 14,
+    RETICLE_HALF_HEIGHT: 34,
+    LOCK_RADIUS: 80,
+    RELEASE_RADIUS: 110,
+    TIGHTEN_SECONDS: 0.10,
+    RELEASE_SECONDS: 0.18,
+    HEALTH_WARNING_RATIO: 0.5,
+    HEALTH_CRITICAL_RATIO: 0.25,
+    GHOST_DRAIN_SECONDS: 0.22,
+    MAX_HIT_MARKERS: 4,
+    LOCK_COLOR: '#E0F7FA',
+    TARGETED_COLOR: '#FF5252',
+    HEALTH_COLOR: '#4CAF50',
+    HEALTH_WARNING_COLOR: '#FFB300',
+    HEALTH_CRITICAL_COLOR: '#F44336',
+    ARMOUR_COLOR: '#FFB300',
+    HIT_MARKER_COLOR: '#FFFFFF',
+  },
+
   // ── Input bindings — ONE block; rebinding = one edit here ──
   // Keyboard = KeyboardEvent.code. Mouse = 'Mouse0' (left) / 'Mouse2' (right).
   BINDINGS: {
