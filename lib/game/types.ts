@@ -222,6 +222,8 @@ export interface Particle {
   maxLife: number;
   color: string;
   radius: number;
+  /** Optional render cue for authored weapon feedback; simulation remains particle-based. */
+  kind?: 'spark' | 'muzzle' | 'shell' | 'round';
 }
 
 export interface SpawnMarker {

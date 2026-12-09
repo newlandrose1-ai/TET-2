@@ -518,8 +518,25 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
   for (const pt of gs.particles) {
     const k = pt.life / pt.maxLife;
     ctx.globalAlpha = k;
-    ctx.fillStyle = pt.color;
-    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.radius * k, 0, TAU); ctx.fill();
+    if (pt.kind === 'shell' || pt.kind === 'round') {
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(Math.atan2(pt.vy, pt.vx) + Math.PI / 2);
+      ctx.fillStyle = pt.color;
+      const w = pt.kind === 'shell' ? pt.radius * 0.9 : pt.radius * 0.75;
+      const h = pt.kind === 'shell' ? pt.radius * 2.4 : pt.radius * 2.8;
+      ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
+      ctx.strokeStyle = 'rgba(255,245,210,0.85)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-w * 0.5, -h * 0.5, w, h);
+      ctx.restore();
+    } else if (pt.kind === 'muzzle') {
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.radius * k, 0, TAU); ctx.fill();
+    } else {
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.radius * k, 0, TAU); ctx.fill();
+    }
   }
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;

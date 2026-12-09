@@ -26,15 +26,66 @@ function noise(ctx: AudioContext, duration: number, volume: number): AudioBuffer
 export function playCannonFire() {
   try {
     const ctx = getCtx();
-    const osc = ctx.createOscillator();
+    const now = ctx.currentTime;
+    const body = ctx.createOscillator();
+    const bodyGain = ctx.createGain();
+    body.type = 'sawtooth';
+    body.frequency.setValueAtTime(150, now);
+    body.frequency.exponentialRampToValueAtTime(42, now + 0.22);
+    bodyGain.gain.setValueAtTime(0.34, now);
+    bodyGain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+    body.connect(bodyGain).connect(ctx.destination);
+    body.start(now); body.stop(now + 0.22);
+
+    const crack = noise(ctx, 0.055, 0.9);
+    const crackFilter = ctx.createBiquadFilter();
+    const crackGain = ctx.createGain();
+    crackFilter.type = 'bandpass';
+    crackFilter.frequency.setValueAtTime(1800, now);
+    crackFilter.Q.setValueAtTime(0.8, now);
+    crackGain.gain.setValueAtTime(0.32, now);
+    crackGain.gain.exponentialRampToValueAtTime(0.01, now + 0.055);
+    crack.connect(crackFilter).connect(crackGain).connect(ctx.destination);
+    crack.start(now); crack.stop(now + 0.055);
+  } catch {}
+}
+
+/** Wide, close-range shotgun blast with a hard mechanical transient. */
+export function playShotgunBlast() {
+  try {
+    const ctx = getCtx();
+    const now = ctx.currentTime;
+    const boom = ctx.createOscillator();
+    const boomGain = ctx.createGain();
+    boom.type = 'triangle';
+    boom.frequency.setValueAtTime(92, now);
+    boom.frequency.exponentialRampToValueAtTime(28, now + 0.28);
+    boomGain.gain.setValueAtTime(0.5, now);
+    boomGain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+    boom.connect(boomGain).connect(ctx.destination);
+    boom.start(now); boom.stop(now + 0.28);
+
+    const blast = noise(ctx, 0.16, 1);
+    const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(200, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(60, ctx.currentTime + 0.1);
-    gain.gain.setValueAtTime(0.3, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(); osc.stop(ctx.currentTime + 0.1);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2600, now);
+    filter.frequency.exponentialRampToValueAtTime(420, now + 0.16);
+    gain.gain.setValueAtTime(0.42, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+    blast.connect(filter).connect(gain).connect(ctx.destination);
+    blast.start(now); blast.stop(now + 0.16);
+
+    const action = ctx.createOscillator();
+    const actionGain = ctx.createGain();
+    action.type = 'square';
+    action.frequency.setValueAtTime(720, now + 0.035);
+    action.frequency.exponentialRampToValueAtTime(180, now + 0.09);
+    actionGain.gain.setValueAtTime(0.0001, now);
+    actionGain.gain.setValueAtTime(0.16, now + 0.035);
+    actionGain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+    action.connect(actionGain).connect(ctx.destination);
+    action.start(now); action.stop(now + 0.1);
   } catch {}
 }
 

@@ -325,6 +325,35 @@ function addParticles(gs: GameState, x: number, y: number, count: number, color:
   }
 }
 
+function addMuzzleBurst(gs: GameState, x: number, y: number, angle: number, color: string, spread: number, speed: number, count: number) {
+  for (let i = 0; i < count; i++) {
+    const a = angle + (Math.random() - 0.5) * spread;
+    const spd = speed * (0.65 + Math.random() * 0.35);
+    gs.particles.push({
+      x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+      life: 0.08 + Math.random() * 0.08, maxLife: 0.16,
+      color, radius: 3 + Math.random() * 3, kind: 'muzzle',
+    });
+  }
+}
+
+function addEjection(gs: GameState, x: number, y: number, angle: number, kind: 'shell' | 'round') {
+  const side = angle + (kind === 'shell' ? -Math.PI / 2 : Math.PI / 2);
+  const forward = kind === 'shell' ? 18 : 12;
+  const lateral = kind === 'shell' ? 105 : 78;
+  gs.particles.push({
+    x: x - Math.cos(angle) * 5,
+    y: y - Math.sin(angle) * 5,
+    vx: Math.cos(side) * lateral - Math.cos(angle) * forward,
+    vy: Math.sin(side) * lateral - Math.sin(angle) * forward,
+    life: kind === 'shell' ? 0.42 : 0.34,
+    maxLife: kind === 'shell' ? 0.42 : 0.34,
+    color: kind === 'shell' ? '#D99A3D' : '#D7E2E8',
+    radius: kind === 'shell' ? 3.5 : 3,
+    kind,
+  });
+}
+
 // ============================================================
 // Screen shake
 // ============================================================
@@ -1114,6 +1143,8 @@ function updatePlayer(gs: GameState, dt: number) {
       color: CONFIG.CANNON_COLOR,
       originX: bx, originY: by,
     });
+    addMuzzleBurst(gs, bx, by, p.turretAngle, '#FFF3B0', 0.7, 360, 9);
+    addEjection(gs, p.x, p.y, p.turretAngle, 'round');
     SFX.playCannonFire();
   }
 
@@ -1278,7 +1309,9 @@ function fireShotgun(gs: GameState) {
     shake(gs, 2);
   }
   addParticles(gs, mx, my, 5, '#FFE0B2', 120);
-  SFX.playCannonFire();
+  addMuzzleBurst(gs, mx, my, p.turretAngle, '#FFF3B0', CONFIG.SHOTGUN_ARC * Math.PI / 180, 300, 16);
+  addEjection(gs, p.x, p.y, p.turretAngle, 'shell');
+  SFX.playShotgunBlast();
 }
 
 // ============================================================
