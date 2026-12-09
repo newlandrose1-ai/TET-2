@@ -739,17 +739,34 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
     // Turret barrel (independent of hull, aims at cursor)
     const bc = Math.cos(p.turretAngle);
     const bs = Math.sin(p.turretAngle);
-    const bLen = p.radius + 16;
+    const recoil = Math.max(0, Math.min(1, p.weaponRecoil));
+    const kick = recoil * (p.weaponRecoilKind === 'shotgun' ? 13 : 7);
+    const turretX = px - bc * kick;
+    const turretY = py - bs * kick;
+    const bLen = p.radius + 16 + (p.weaponRecoilKind === 'shotgun' ? recoil * 3 : 0);
+    const weaponColor = p.weaponRecoilKind === 'shotgun' ? CONFIG.SHOTGUN_COLOR : CONFIG.CANNON_COLOR;
+    if (recoil > 0) {
+      ctx.globalCompositeOperation = 'lighter';
+      const tipX = turretX + bc * bLen;
+      const tipY = turretY + bs * bLen;
+      const glow = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, 18 + recoil * 12);
+      const glowColor = p.weaponRecoilKind === 'shotgun' ? 'rgba(255,138,101,' : 'rgba(255,235,59,';
+      glow.addColorStop(0, `${glowColor}${0.28 + recoil * 0.38})`);
+      glow.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(tipX, tipY, 18 + recoil * 12, 0, TAU); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#0b0c0e';
     ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + bc * bLen, py + bs * bLen); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(turretX, turretY); ctx.lineTo(turretX + bc * bLen, turretY + bs * bLen); ctx.stroke();
     ctx.strokeStyle = '#3a3f46';
     ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + bc * bLen, py + bs * bLen); ctx.stroke();
-    ctx.strokeStyle = CONFIG.PLAYER_COLOR;
+    ctx.beginPath(); ctx.moveTo(turretX, turretY); ctx.lineTo(turretX + bc * bLen, turretY + bs * bLen); ctx.stroke();
+    ctx.strokeStyle = weaponColor;
     ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(px + bc * (bLen - 4), py + bs * (bLen - 4)); ctx.lineTo(px + bc * bLen, py + bs * bLen); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(turretX + bc * (bLen - 4), turretY + bs * (bLen - 4)); ctx.lineTo(turretX + bc * bLen, turretY + bs * bLen); ctx.stroke();
     ctx.lineCap = 'butt';
     ctx.fillStyle = '#25292e';
     ctx.beginPath(); ctx.arc(px, py, 7, 0, TAU); ctx.fill();

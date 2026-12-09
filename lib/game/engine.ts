@@ -179,7 +179,7 @@ export function createInitialState(canvasW: number, canvasH: number, selfTest: b
       dashDir: { x: 0, y: -1 }, dashDistance: 0, dashSpeed: 0, dashDamage: 0,
       dashDistanceTravelled: 0, isLongDash: false, longDashCooldown: 0,
       meleeActive: false, meleeTimer: 0, meleeCooldown: 0,
-      cannonCooldown: 0,
+      cannonCooldown: 0, weaponRecoil: 0, weaponRecoilKind: null,
       bladeCooldown: 0, bladeActive: false,
       chewActive: false, chewTimer: 0, chewTarget: null, chewChargesSpent: 0,
       devourCharges: 0, bloodlust: 0,
@@ -929,6 +929,10 @@ function updatePlayer(gs: GameState, dt: number) {
   if (p.dashCooldown > 0) p.dashCooldown -= dt;
   if (p.longDashCooldown > 0) p.longDashCooldown -= dt;
   if (p.cannonCooldown > 0) p.cannonCooldown -= dt;
+  if (p.weaponRecoil > 0) {
+    p.weaponRecoil = Math.max(0, p.weaponRecoil - dt * 8.5);
+    if (p.weaponRecoil <= 0) p.weaponRecoilKind = null;
+  }
   if (p.meleeCooldown > 0) p.meleeCooldown -= dt;
   if (p.bladeCooldown > 0) p.bladeCooldown -= dt;
   if (p.grappleCooldown > 0) p.grappleCooldown = Math.max(0, p.grappleCooldown - dt);
@@ -1174,6 +1178,8 @@ function updatePlayer(gs: GameState, dt: number) {
   if ((isHeld(gs, 'cannon') || buf.fire > 0) && p.cannonCooldown <= 0) {
     buf.fire = 0;
     p.cannonCooldown = CONFIG.CANNON_COOLDOWN;
+    p.weaponRecoil = 0.68;
+    p.weaponRecoilKind = 'cannon';
     p.lastFireTime = gs.gameTime; // Stage 3: cover-state window
     const bx = p.x + Math.cos(p.turretAngle) * (p.radius + 5);
     const by = p.y + Math.sin(p.turretAngle) * (p.radius + 5);
@@ -1316,6 +1322,8 @@ function fireShotgun(gs: GameState) {
   const p = gs.player;
   p.shells--;
   p.shotgunCooldown = CONFIG.SHOTGUN_COOLDOWN;
+  p.weaponRecoil = 1;
+  p.weaponRecoilKind = 'shotgun';
   const mx = p.x + Math.cos(p.turretAngle) * (p.radius + 4);
   const my = p.y + Math.sin(p.turretAngle) * (p.radius + 4);
   const half = (CONFIG.SHOTGUN_ARC * Math.PI / 180) / 2;

@@ -37,6 +37,9 @@ export interface Player {
   meleeCooldown: number;
   // cannon
   cannonCooldown: number;
+  // presentation-only turret kick; does not affect aim, damage, or collision
+  weaponRecoil: number;
+  weaponRecoilKind: 'cannon' | 'shotgun' | null;
   // astral blade
   bladeCooldown: number;
   bladeActive: boolean;
