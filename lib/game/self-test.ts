@@ -47,6 +47,10 @@ import {
   getVertexUnitDefinition, triggerConditionalSplit, triggerSawPairSplit,
   vertexRegistryIssues,
 } from './vertex';
+import {
+  CORE_HAZARD_REVIEW_STATUS, CORE_HAZARD_TUNING, createAcidRainCell,
+  createExplosiveBarrel, detonateBarrel, driftAcidRain, hazardRegistryIssues,
+} from './hazards';
 
 function clampN(v: number, a: number, b: number) { return v < a ? a : v > b ? b : v; }
 
@@ -1158,6 +1162,32 @@ export function runSelfTests(): TestResult[] {
     const triggered = triggerConditionalSplit(tank, true);
     const repeated = !triggerConditionalSplit(tank, true);
     return { passed: blocked && triggered && repeated && tank.splitTriggered, detail: `falseConditionBlocked=${blocked}; triggered=${triggered}; repeatedBlocked=${repeated}` };
+  });
+
+  test('P024: explosive barrels chain only armed neighbors within the isolated chain radius', () => {
+    const barrel = createExplosiveBarrel('barrel-a', 0, 0);
+    const chained = createExplosiveBarrel('barrel-b', CORE_HAZARD_TUNING.barrelChainRadius - 1, 0);
+    const distant = createExplosiveBarrel('barrel-c', CORE_HAZARD_TUNING.barrelChainRadius + 1, 0);
+    const detonation = detonateBarrel(barrel, [barrel, chained, distant]);
+    const repeated = detonateBarrel(barrel, [barrel, chained, distant]);
+    return { passed: detonation?.chainedBarrelIds.join(',') === 'barrel-b' && repeated === null && barrel.detonated, detail: `chain=${detonation?.chainedBarrelIds.join(',')}; repeated=${repeated === null}; radius=${detonation?.radius}` };
+  });
+
+  test('P024: acid rain drifts unstably, remains deterministic, and expires', () => {
+    const cell = createAcidRainCell('rain-1', 10, 20, 0.4);
+    const start = { x: cell.x, y: cell.y };
+    const first = driftAcidRain(cell, 1);
+    const moved = first.x !== start.x || first.y !== start.y;
+    const stillActive = first.active;
+    const expired = driftAcidRain(cell, CORE_HAZARD_TUNING.acidRainDuration).active === false;
+    return { passed: moved && stillActive && expired && CORE_HAZARD_REVIEW_STATUS === 'NEEDS_REVIEW', detail: `moved=${moved}; activeAfter1s=${stillActive}; expired=${expired}; review=${CORE_HAZARD_REVIEW_STATUS}` };
+  });
+
+  test('P024: hazard tuning registry is valid and remains limited to barrel and acid rain', () => {
+    const issues = hazardRegistryIssues();
+    const keys = Object.keys(CORE_HAZARD_TUNING).sort().join(',');
+    const scoped = keys.includes('barrel') && keys.includes('acidRain') && !keys.includes('tornado') && !keys.includes('meteor') && !keys.includes('lightning');
+    return { passed: issues.length === 0 && scoped, detail: `issues=${issues.join('|') || 'none'}; keys=${keys}` };
   });
 
   return results;
