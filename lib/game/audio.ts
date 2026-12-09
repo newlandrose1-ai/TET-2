@@ -149,6 +149,34 @@ export function playShotgunBlast() {
   } catch {}
 }
 
+/** Chunky pump cycle scheduled after the blast; presentation-only, never changes reload timing. */
+export function playShotgunPump() {
+  try {
+    const ctx = getCtx();
+    const now = ctx.currentTime + 0.18;
+    const pull = noise(ctx, 0.11, 0.55);
+    const pullFilter = ctx.createBiquadFilter();
+    const pullGain = ctx.createGain();
+    pullFilter.type = 'bandpass';
+    pullFilter.frequency.setValueAtTime(380, now);
+    pullFilter.frequency.exponentialRampToValueAtTime(110, now + 0.11);
+    pullGain.gain.setValueAtTime(0.34, now);
+    pullGain.gain.exponentialRampToValueAtTime(0.01, now + 0.11);
+    pull.connect(pullFilter).connect(pullGain).connect(getMaster(ctx));
+    pull.start(now); pull.stop(now + 0.11);
+
+    const lock = ctx.createOscillator();
+    const lockGain = ctx.createGain();
+    lock.type = 'square';
+    lock.frequency.setValueAtTime(145, now + 0.12);
+    lock.frequency.exponentialRampToValueAtTime(62, now + 0.17);
+    lockGain.gain.setValueAtTime(0.24, now + 0.12);
+    lockGain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+    lock.connect(lockGain).connect(getMaster(ctx));
+    lock.start(now + 0.12); lock.stop(now + 0.18);
+  } catch {}
+}
+
 export function playDashWhoosh() {
   try {
     const ctx = getCtx();

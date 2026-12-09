@@ -1341,9 +1341,10 @@ function fireShotgun(gs: GameState) {
       const t = (edge - CONFIG.SHOTGUN_CLOSE_RANGE) / (CONFIG.SHOTGUN_RANGE - CONFIG.SHOTGUN_CLOSE_RANGE);
       mult = 1 - (1 - CONFIG.SHOTGUN_MIN_MULT) * Math.min(1, t);
     } else fullHit = true;
-    damageEnemy(gs, e, CONFIG.SHOTGUN_DAMAGE * mult, false, { shotgun: true }); // NOT a dash kill → no Chew charge
-    addParticles(gs, e.x, e.y, 4 + Math.round(6 * mult), CONFIG.SHOTGUN_COLOR, 90);
+    const killed = damageEnemy(gs, e, CONFIG.SHOTGUN_DAMAGE * mult, false, { shotgun: true }); // NOT a dash kill → no Chew charge
+    addParticles(gs, e.x, e.y, killed ? 14 : 4 + Math.round(6 * mult), CONFIG.SHOTGUN_COLOR, killed ? 180 : 90);
     gs.particles.push({ x: e.x, y: e.y, vx: 0, vy: 0, life: 0.2, maxLife: 0.2, color: '#FFE0B2', radius: 8 + mult * 5, kind: 'shockwave' });
+    if (killed) addFloatingText(gs, e.x, e.y - e.radius - 26, 'SHOTGUN KILL', '#FFE0B2');
   }
   // pellets are visual tracers only
   const n = CONFIG.SHOTGUN_PELLETS;
@@ -1351,6 +1352,12 @@ function fireShotgun(gs: GameState) {
     const a = p.turretAngle - half + (half * 2 * i) / Math.max(1, n - 1);
     const dx = Math.cos(a), dy = Math.sin(a);
     gs.particles.push({ x: mx, y: my, vx: dx * CONFIG.SHOTGUN_RANGE / 0.12, vy: dy * CONFIG.SHOTGUN_RANGE / 0.12, life: 0.12, maxLife: 0.12, color: CONFIG.SHOTGUN_COLOR, radius: 2 });
+  }
+  // Directional pressure and fragments: visual only, damage remains the single cone contract above.
+  for (let i = 0; i < 12; i++) {
+    const a = p.turretAngle - half * 0.9 + Math.random() * half * 1.8;
+    const speed = 260 + Math.random() * 260;
+    gs.particles.push({ x: mx, y: my, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: 0.22 + Math.random() * 0.08, maxLife: 0.3, color: i % 3 === 0 ? '#FFF8E1' : '#FFB74D', radius: 2 + Math.random() * 2, kind: 'shrapnel' });
   }
   if (fullHit) {
     hitstop(gs, CONFIG.FEEDBACK_SHOTGUN_HITSTOP);
@@ -1363,6 +1370,7 @@ function fireShotgun(gs: GameState) {
   gs.particles.push({ x: mx, y: my, vx: 0, vy: 0, life: 0.18, maxLife: 0.18, color: '#FFF3B0', radius: 18, kind: 'shockwave' });
   addEjection(gs, p.x, p.y, p.turretAngle, 'shell');
   SFX.playShotgunBlast();
+  SFX.playShotgunPump();
   haptics.medium();
 }
 

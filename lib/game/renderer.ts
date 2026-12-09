@@ -612,6 +612,20 @@ export function render(ctx: CanvasRenderingContext2D, gs: GameState, alpha = 1) 
       ctx.lineWidth = 1;
       ctx.strokeRect(-w * 0.5, -h * 0.5, w, h);
       ctx.restore();
+    } else if (pt.kind === 'shrapnel') {
+      const speed = Math.hypot(pt.vx, pt.vy) || 1;
+      const nx = pt.vx / speed;
+      const ny = pt.vy / speed;
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(Math.atan2(ny, nx));
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.moveTo(pt.radius * 2.8 * k, 0);
+      ctx.lineTo(-pt.radius * 0.8 * k, pt.radius * 0.7 * k);
+      ctx.lineTo(-pt.radius * 0.8 * k, -pt.radius * 0.7 * k);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
     } else if (pt.kind === 'shockwave') {
       const pulse = 1 - k;
       ctx.strokeStyle = pt.color;
