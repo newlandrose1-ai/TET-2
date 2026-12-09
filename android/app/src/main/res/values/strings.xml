@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Tank Eat Tank 2</string>
+    <string name="title_activity_main">Tank Eat Tank 2</string>
+    <string name="package_name">ai.newlandrose.tet2</string>
+    <string name="custom_url_scheme">ai.newlandrose.tet2</string>
+</resources>

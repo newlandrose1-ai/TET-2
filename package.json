@@ -6,12 +6,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "tsx scripts/baseline-smoke.ts"
+    "test": "tsx scripts/baseline-smoke.ts",
+    "android:sync": "cap sync android",
+    "android:open": "cap open android"
   },
   "prisma": {
     "seed": "tsx --require dotenv/config scripts/safe-seed.ts"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
     "@next/swc-wasm-nodejs": "16.4.5",
     "@types/bcryptjs": "2.4.6",
     "@types/jsonwebtoken": "9.0.7",
@@ -40,6 +43,8 @@
     "@aws-sdk/client-s3": "3.1105.0",
     "@aws-sdk/s3-request-presigner": "3.1105.0",
     "@azure/storage-blob": "12.33.0",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
     "@floating-ui/react": "0.26.0",
     "@headlessui/react": "2.2.10",
     "@hookform/resolvers": "3.9.0",
