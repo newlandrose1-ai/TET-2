@@ -92,6 +92,7 @@ export default function GameCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gsRef = useRef<GameState | null>(null);
   const screenRef = useRef<Screen>('menu');
+  const statsSavedRef = useRef(false);
   const [screen, setScreen] = useState<Screen>('menu');
   const [selfTestResults, setSelfTestResults] = useState<TestResult[] | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -136,7 +137,7 @@ export default function GameCanvas() {
     if (!ctx) return;
     const gs: GameState = createInitialState(window.innerWidth, window.innerHeight, false);
     gsRef.current = gs;
-    let statsSaved = false;
+    statsSavedRef.current = false;
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = canvas.clientWidth || window.innerWidth;
@@ -150,7 +151,7 @@ export default function GameCanvas() {
       const { canvasW, canvasH, dpr, mouseX, mouseY, settings } = gs;
       Object.assign(gs, createInitialState(canvasW, canvasH, false));
       gs.settings = settings; gs.dpr = dpr; gs.mouseX = mouseX; gs.mouseY = mouseY;
-      statsSaved = false; setSettingsOpen(false); setFeedbackSettings(settings); changeScreen('playing'); SFX.unlockAudio();
+      statsSavedRef.current = false; setSettingsOpen(false); setFeedbackSettings(settings); changeScreen('playing'); SFX.unlockAudio();
     };
     const pause = () => {
       if (screenRef.current === 'playing') changeScreen('paused');
@@ -173,8 +174,8 @@ export default function GameCanvas() {
         }
         if (steps >= CONFIG.MAX_STEPS_PER_FRAME) acc = Math.min(acc, CONFIG.FIXED_DT);
         perfStepSum += steps;
-        if ((gs.waveState === 'death' || gs.waveState === 'victory') && !statsSaved) {
-          statsSaved = true;
+        if ((gs.waveState === 'death' || gs.waveState === 'victory') && !statsSavedRef.current) {
+          statsSavedRef.current = true;
           setResult({ outcome: gs.waveState, wave: gs.stats.waveReached, kills: gs.stats.totalKills, time: gs.stats.timeElapsed });
           saveRunStats(gs, gs.waveState === 'victory' ? 'victory' : 'death');
           changeScreen('results');
@@ -191,7 +192,15 @@ export default function GameCanvas() {
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); detachInput(); gsRef.current = null; };
   }, []);
 
-  const startMission = () => { SFX.unlockAudio(); haptics.light(); changeScreen('playing'); };
+  const startMission = () => {
+    const current = gsRef.current;
+    if (current) {
+      Object.assign(current, createInitialState(current.canvasW, current.canvasH, false));
+      current.settings = feedbackSettings;
+    }
+    statsSavedRef.current = false;
+    SFX.unlockAudio(); haptics.light(); changeScreen('playing');
+  };
   const goMenu = () => { changeScreen('menu'); setSettingsOpen(false); };
   const applyAudio = (next: Partial<typeof audioSettings>) => {
     const merged = { ...audioSettings, ...next }; setAudioSettingsState(merged); SFX.setAudioSettings(merged);
@@ -207,6 +216,7 @@ export default function GameCanvas() {
     if (!current) return;
     Object.assign(current, createInitialState(current.canvasW, current.canvasH, false));
     current.settings = feedbackSettings;
+    statsSavedRef.current = false;
     changeScreen('playing');
   };
 
