@@ -14,6 +14,7 @@ import {
   getSpawnPoints, getPlayerStart, resetIdCounter,
 } from './arena';
 import * as SFX from './audio';
+import { haptics } from './haptics';
 import { isHeld, bindLabel } from './bindings';
 import { AI_LOS_INTERVAL, aiMoveDirection, chooseEnemyAiState, updateLastKnownPosition } from './ai';
 import {
@@ -429,6 +430,7 @@ function damagePlayer(gs: GameState, amount: number, source: string = '') {
   }
   gs.player.health -= amount;
   shake(gs, CONFIG.SCREEN_SHAKE_HIT);
+  haptics.medium();
   if (gs.player.health <= 0) {
     gs.player.health = 0;
     gs.player.alive = false;
@@ -438,6 +440,7 @@ function damagePlayer(gs: GameState, amount: number, source: string = '') {
     gs.player.bloodlust = 0;
     gs.devour = createDevourState();
     SFX.playDeathThud();
+    haptics.failure();
   }
 }
 
@@ -481,6 +484,7 @@ function damageEnemy(
         gs.stats.chargesEarned++;
         addFloatingText(gs, gs.player.x, gs.player.y - 40, '+1 CHARGE', CONFIG.PLAYER_BITE_AURA_COLOR);
         SFX.playDashKillCrunch();
+        haptics.heavy();
         shake(gs, CONFIG.SCREEN_SHAKE_DASH_KILL);
         hitstop(gs);
         // Tutorial prompt
@@ -1261,6 +1265,7 @@ function updatePlayer(gs: GameState, dt: number) {
       p.health = Math.min(p.health + heal, p.maxHealth);
       // VFX & SFX
       SFX.playBiteChomp(cost);
+      haptics.bite();
       shake(gs, CONFIG.SCREEN_SHAKE_CHEW);
       hitstop(gs);
       addFloatingText(gs, bestEnemy.x, bestEnemy.y - 20, 'CHEWED!', CONFIG.CHEW_COLOR);
@@ -1332,6 +1337,7 @@ function fireShotgun(gs: GameState) {
   addMuzzleBurst(gs, mx, my, p.turretAngle, '#FFF3B0', CONFIG.SHOTGUN_ARC * Math.PI / 180, 300, 16);
   addEjection(gs, p.x, p.y, p.turretAngle, 'shell');
   SFX.playShotgunBlast();
+  haptics.medium();
 }
 
 // ============================================================
@@ -1443,6 +1449,7 @@ function devourBite(gs: GameState, t: Enemy | undefined) {
     addDevourBurst(gs, m.x, m.y, d.biteIndex);
   }
   SFX.playDevourChomp(d.biteIndex);
+  haptics.bite();
   trauma(gs, 0.2 + 0.04 * d.biteIndex);
 }
 
@@ -1465,6 +1472,7 @@ function finishDevour(gs: GameState, t: Enemy | undefined) {
   addFloatingText(gs, p.x, p.y - 50, 'DEVOURED! FULL HEALTH', CONFIG.DEVOUR_COLOR);
   addFloatingText(gs, p.x, p.y - 30, '+SCRAP: SHELLS FULL', CONFIG.SHOTGUN_COLOR);
   SFX.playDevourChomp(d.biteIndex, true);
+  haptics.bite(true);
   trauma(gs, 0.6);
   gs.devour = createDevourState();
   gs.buffer = emptyBuffer(); // no stale Space press turns into a dash

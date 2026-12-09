@@ -3,15 +3,52 @@
 // ============================================================
 
 let audioCtx: AudioContext | null = null;
+let masterGain: GainNode | null = null;
+let audioVolume = 0.8;
+let audioMuted = false;
+
+export interface AudioSettings {
+  volume: number;
+  muted: boolean;
+}
+
+export function getAudioSettings(): AudioSettings {
+  return { volume: audioVolume, muted: audioMuted };
+}
+
+export function setAudioSettings(settings: Partial<AudioSettings>) {
+  if (typeof settings.volume === 'number' && Number.isFinite(settings.volume)) {
+    audioVolume = Math.max(0, Math.min(1, settings.volume));
+  }
+  if (typeof settings.muted === 'boolean') audioMuted = settings.muted;
+  if (masterGain) masterGain.gain.value = audioMuted ? 0 : audioVolume;
+}
+
+/** Unlock audio from a user gesture and apply the current mixer settings. */
+export function unlockAudio() {
+  try { getCtx().resume().catch(() => {}); } catch {}
+}
 
 function getCtx(): AudioContext {
   if (!audioCtx) {
     audioCtx = new AudioContext();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = audioMuted ? 0 : audioVolume;
+    masterGain.connect(audioCtx.destination);
   }
   if (audioCtx.state === 'suspended') {
     audioCtx.resume().catch(() => {});
   }
   return audioCtx;
+}
+
+function getMaster(ctx: AudioContext): GainNode {
+  getCtx();
+  if (!masterGain) {
+    masterGain = ctx.createGain();
+    masterGain.connect(ctx.destination);
+  }
+  return masterGain;
 }
 
 function noise(ctx: AudioContext, duration: number, volume: number): AudioBufferSourceNode {
@@ -34,7 +71,7 @@ export function playCannonFire() {
     body.frequency.exponentialRampToValueAtTime(42, now + 0.22);
     bodyGain.gain.setValueAtTime(0.34, now);
     bodyGain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
-    body.connect(bodyGain).connect(ctx.destination);
+    body.connect(bodyGain).connect(getMaster(ctx));
     body.start(now); body.stop(now + 0.22);
 
     const crack = noise(ctx, 0.055, 0.9);
@@ -45,7 +82,7 @@ export function playCannonFire() {
     crackFilter.Q.setValueAtTime(0.8, now);
     crackGain.gain.setValueAtTime(0.32, now);
     crackGain.gain.exponentialRampToValueAtTime(0.01, now + 0.055);
-    crack.connect(crackFilter).connect(crackGain).connect(ctx.destination);
+    crack.connect(crackFilter).connect(crackGain).connect(getMaster(ctx));
     crack.start(now); crack.stop(now + 0.055);
   } catch {}
 }
@@ -62,7 +99,7 @@ export function playShotgunBlast() {
     boom.frequency.exponentialRampToValueAtTime(28, now + 0.28);
     boomGain.gain.setValueAtTime(0.5, now);
     boomGain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
-    boom.connect(boomGain).connect(ctx.destination);
+    boom.connect(boomGain).connect(getMaster(ctx));
     boom.start(now); boom.stop(now + 0.28);
 
     const blast = noise(ctx, 0.16, 1);
@@ -73,7 +110,7 @@ export function playShotgunBlast() {
     filter.frequency.exponentialRampToValueAtTime(420, now + 0.16);
     gain.gain.setValueAtTime(0.42, now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
-    blast.connect(filter).connect(gain).connect(ctx.destination);
+    blast.connect(filter).connect(gain).connect(getMaster(ctx));
     blast.start(now); blast.stop(now + 0.16);
 
     const action = ctx.createOscillator();
@@ -84,7 +121,7 @@ export function playShotgunBlast() {
     actionGain.gain.setValueAtTime(0.0001, now);
     actionGain.gain.setValueAtTime(0.16, now + 0.035);
     actionGain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-    action.connect(actionGain).connect(ctx.destination);
+    action.connect(actionGain).connect(getMaster(ctx));
     action.start(now); action.stop(now + 0.1);
   } catch {}
 }
@@ -100,7 +137,7 @@ export function playDashWhoosh() {
     filter.frequency.linearRampToValueAtTime(6000, ctx.currentTime + 0.15);
     gain.gain.setValueAtTime(0.3, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
-    n.connect(filter).connect(gain).connect(ctx.destination);
+    n.connect(filter).connect(gain).connect(getMaster(ctx));
     n.start(); n.stop(ctx.currentTime + 0.15);
   } catch {}
 }
@@ -115,7 +152,7 @@ export function playDashKillCrunch() {
     filter.frequency.setValueAtTime(800, ctx.currentTime);
     gain.gain.setValueAtTime(0.5, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.12);
-    n.connect(filter).connect(gain).connect(ctx.destination);
+    n.connect(filter).connect(gain).connect(getMaster(ctx));
     n.start(); n.stop(ctx.currentTime + 0.12);
   } catch {}
 }
@@ -132,7 +169,7 @@ export function playBiteChomp(count: number) {
       osc.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + delay + 0.06);
       gain.gain.setValueAtTime(0.4, ctx.currentTime + delay);
       gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + delay + 0.08);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(getMaster(ctx));
       osc.start(ctx.currentTime + delay);
       osc.stop(ctx.currentTime + delay + 0.08);
     }
@@ -154,7 +191,7 @@ export function playDevourChomp(biteIndex: number, final = false) {
     crunchFilter.frequency.exponentialRampToValueAtTime(120, now + duration);
     crunchGain.gain.setValueAtTime(0.42 + intensity * 0.16, now);
     crunchGain.gain.exponentialRampToValueAtTime(0.01, now + duration);
-    crunch.connect(crunchFilter).connect(crunchGain).connect(ctx.destination);
+    crunch.connect(crunchFilter).connect(crunchGain).connect(getMaster(ctx));
     crunch.start(now); crunch.stop(now + duration);
 
     const snap = ctx.createOscillator();
@@ -164,7 +201,7 @@ export function playDevourChomp(biteIndex: number, final = false) {
     snap.frequency.exponentialRampToValueAtTime(48, now + 0.075);
     snapGain.gain.setValueAtTime(0.2 + intensity * 0.1, now);
     snapGain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
-    snap.connect(snapGain).connect(ctx.destination);
+    snap.connect(snapGain).connect(getMaster(ctx));
     snap.start(now); snap.stop(now + 0.09);
 
     if (final) {
@@ -175,7 +212,7 @@ export function playDevourChomp(biteIndex: number, final = false) {
       ring.frequency.exponentialRampToValueAtTime(34, now + 0.38);
       ringGain.gain.setValueAtTime(0.28, now + 0.025);
       ringGain.gain.exponentialRampToValueAtTime(0.01, now + 0.38);
-      ring.connect(ringGain).connect(ctx.destination);
+      ring.connect(ringGain).connect(getMaster(ctx));
       ring.start(now + 0.025); ring.stop(now + 0.38);
     }
   } catch {}
@@ -191,7 +228,7 @@ export function playBladeLaunch() {
     osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.2);
     gain.gain.setValueAtTime(0.25, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(getMaster(ctx));
     osc.start(); osc.stop(ctx.currentTime + 0.25);
   } catch {}
 }
@@ -205,7 +242,7 @@ export function playTetherHum() {
     osc.frequency.setValueAtTime(150, ctx.currentTime);
     gain.gain.setValueAtTime(0.1, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(getMaster(ctx));
     osc.start(); osc.stop(ctx.currentTime + 0.4);
   } catch {}
 }
@@ -222,14 +259,14 @@ export function playDetonateBoom() {
     filter.frequency.setValueAtTime(600, ctx.currentTime);
     gain.gain.setValueAtTime(0.5, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
-    n.connect(filter).connect(gain).connect(ctx.destination);
+    n.connect(filter).connect(gain).connect(getMaster(ctx));
     n.start(); n.stop(ctx.currentTime + 0.3);
     osc.type = 'sine';
     osc.frequency.setValueAtTime(100, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.2);
     gain2.gain.setValueAtTime(0.4, ctx.currentTime);
     gain2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
-    osc.connect(gain2).connect(ctx.destination);
+    osc.connect(gain2).connect(getMaster(ctx));
     osc.start(); osc.stop(ctx.currentTime + 0.25);
   } catch {}
 }
@@ -244,7 +281,7 @@ export function playAcidSizzle() {
     filter.frequency.setValueAtTime(4000, ctx.currentTime);
     gain.gain.setValueAtTime(0.15, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
-    n.connect(filter).connect(gain).connect(ctx.destination);
+    n.connect(filter).connect(gain).connect(getMaster(ctx));
     n.start(); n.stop(ctx.currentTime + 0.2);
   } catch {}
 }
@@ -259,7 +296,7 @@ export function playEnemyDeath() {
     osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.15);
     gain.gain.setValueAtTime(0.3, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(getMaster(ctx));
     osc.start(); osc.stop(ctx.currentTime + 0.15);
   } catch {}
 }
@@ -275,7 +312,7 @@ export function playWaveHorn() {
     gain.gain.setValueAtTime(0.2, ctx.currentTime);
     gain.gain.setValueAtTime(0.2, ctx.currentTime + 0.3);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(getMaster(ctx));
     osc.start(); osc.stop(ctx.currentTime + 0.5);
   } catch {}
 }
@@ -291,7 +328,7 @@ export function playVictoryFanfare() {
       osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.15);
       gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.15);
       gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.15 + 0.3);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(getMaster(ctx));
       osc.start(ctx.currentTime + i * 0.15);
       osc.stop(ctx.currentTime + i * 0.15 + 0.3);
     });
@@ -308,7 +345,7 @@ export function playDeathThud() {
     osc.frequency.exponentialRampToValueAtTime(20, ctx.currentTime + 0.4);
     gain.gain.setValueAtTime(0.5, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(getMaster(ctx));
     osc.start(); osc.stop(ctx.currentTime + 0.4);
   } catch {}
 }
@@ -323,7 +360,7 @@ export function playEnemyShot() {
     osc.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.06);
     gain.gain.setValueAtTime(0.12, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.06);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(getMaster(ctx));
     osc.start(); osc.stop(ctx.currentTime + 0.06);
   } catch {}
 }
@@ -339,7 +376,7 @@ export function playLancerTelegraph() {
     gain.gain.setValueAtTime(0.15, ctx.currentTime);
     gain.gain.setValueAtTime(0.25, ctx.currentTime + 0.8);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.0);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(getMaster(ctx));
     osc.start(); osc.stop(ctx.currentTime + 1.0);
   } catch {}
 }
@@ -355,7 +392,7 @@ export function playShellLoad() {
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.35, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.05);
-    src.connect(filt).connect(gain).connect(ctx.destination);
+    src.connect(filt).connect(gain).connect(getMaster(ctx));
     src.start();
     const osc = ctx.createOscillator();
     const g2 = ctx.createGain();
@@ -364,7 +401,7 @@ export function playShellLoad() {
     g2.gain.setValueAtTime(0.0001, ctx.currentTime);
     g2.gain.setValueAtTime(0.2, ctx.currentTime + 0.04);
     g2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
-    osc.connect(g2).connect(ctx.destination);
+    osc.connect(g2).connect(getMaster(ctx));
     osc.start(); osc.stop(ctx.currentTime + 0.1);
   } catch {}
 }
@@ -381,7 +418,7 @@ export function playCoverBreak() {
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.4, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
-    n.connect(filter).connect(gain).connect(ctx.destination);
+    n.connect(filter).connect(gain).connect(getMaster(ctx));
     n.start(); n.stop(ctx.currentTime + 0.25);
   } catch {}
 }
@@ -398,7 +435,7 @@ export function playStun() {
     osc.frequency.linearRampToValueAtTime(600, ctx.currentTime + 0.4);
     gain.gain.setValueAtTime(0.2, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(getMaster(ctx));
     osc.start(); osc.stop(ctx.currentTime + 0.4);
   } catch {}
 }
@@ -413,7 +450,7 @@ export function playGrapple() {
     osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.12);
     gain.gain.setValueAtTime(0.12, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.14);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(getMaster(ctx));
     osc.start(); osc.stop(ctx.currentTime + 0.14);
   } catch {}
 }

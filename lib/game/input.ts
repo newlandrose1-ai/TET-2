@@ -40,6 +40,18 @@ function press(gs: GameState, code: string) {
 
 interface InputHooks {
   onRestart: () => void;
+  onPause?: () => void;
+}
+
+/** Feed a keyboard-style action from touch UI or a future gamepad adapter. */
+export function virtualPress(gs: GameState, code: string) {
+  gs.keys.add(code);
+  press(gs, code);
+}
+
+/** Release a keyboard-style action from touch UI or a future gamepad adapter. */
+export function virtualRelease(gs: GameState, code: string) {
+  gs.keys.delete(code);
 }
 
 export function attachInput(canvas: HTMLCanvasElement, getGs: () => GameState, hooks: InputHooks): () => void {
@@ -71,6 +83,10 @@ export function attachInput(canvas: HTMLCanvasElement, getGs: () => GameState, h
       case 'F1': gs.debugOverlay = !gs.debugOverlay; break;
       case 'KeyR':
         if (gs.waveState === 'death' || gs.waveState === 'victory') hooks.onRestart();
+        break;
+      case 'Escape':
+      case 'KeyP':
+        hooks.onPause?.();
         break;
     }
   };
