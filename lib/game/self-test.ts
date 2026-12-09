@@ -32,6 +32,12 @@ import {
   createAceTutorial, completeAceTutorialStep, skipAceTutorial,
   isAceTutorialComplete, auditAceTutorial, getAceTutorialInstructions,
 } from './aceTutorial';
+import {
+  CAMPAIGN_MISSIONS, campaignRegistryIssues, createCampaignState,
+  finalizeCampaignMission, getCampaignMission, isCampaignMissionComplete,
+  nextCampaignMission, recordCampaignClear, recordKingOfTheHillHold,
+  recordVertexEntry, startCampaignMission, failCampaignMission,
+} from './campaign';
 
 function clampN(v: number, a: number, b: number) { return v < a ? a : v > b ? b : v; }
 
@@ -1046,6 +1052,47 @@ export function runSelfTests(): TestResult[] {
     skipAceTutorial(tutorial);
     const issues = auditAceTutorial(tutorial, createAceState());
     return { passed: !outOfOrder && tutorial.step === 'complete' && isAceTutorialComplete(tutorial) && issues.length === 0, detail: `outOfOrder=${outOfOrder}; step=${tutorial.step}; skipped=${tutorial.skipped}; issues=${issues.length}` };
+  });
+
+  test('P021: campaign registry contains five fixed unique mission deployments', () => {
+    const ids = CAMPAIGN_MISSIONS.map(mission => mission.id);
+    const names = CAMPAIGN_MISSIONS.map(mission => mission.name);
+    const arenas = CAMPAIGN_MISSIONS.map(mission => mission.arenaId);
+    const ordered = ids.join(',') === 'M1,M2,M3,M4,M5';
+    const unique = new Set(arenas).size === arenas.length && new Set(names).size === names.length;
+    const issues = campaignRegistryIssues();
+    return { passed: ordered && unique && issues.length === 0, detail: `missions=${ids.join(',')}; arenas=${arenas.join(',')}; issues=${issues.join('|') || 'none'}` };
+  });
+
+  test('P021: wave and hunted missions progress to completion and hand off in order', () => {
+    const m1 = createCampaignState('M1');
+    startCampaignMission(m1);
+    recordCampaignClear(m1, getCampaignMission('M1').objectiveTarget);
+    const m1Complete = isCampaignMissionComplete(m1) && finalizeCampaignMission(m1) === 'complete';
+    const m2 = createCampaignState('M2');
+    startCampaignMission(m2);
+    const partial = recordCampaignClear(m2, 2) && !isCampaignMissionComplete(m2);
+    recordCampaignClear(m2, getCampaignMission('M2').objectiveTarget);
+    const m2Complete = isCampaignMissionComplete(m2) && nextCampaignMission('M1') === 'M2';
+    return { passed: m1Complete && partial && m2Complete, detail: `M1=${m1.phase}; M2 progress=${m2.progress}/${getCampaignMission('M2').objectiveTarget}; next=${nextCampaignMission('M1')}` };
+  });
+
+  test('P021: Aircraft Carrier requires Vertex entry before King of the Hill completion', () => {
+    const state = createCampaignState('M4');
+    startCampaignMission(state);
+    const blocked = !recordKingOfTheHillHold(state);
+    const entered = recordVertexEntry(state);
+    const held = recordKingOfTheHillHold(state);
+    const complete = isCampaignMissionComplete(state) && finalizeCampaignMission(state) === 'complete';
+    return { passed: blocked && entered && held && complete, detail: `holdBeforeVertex=${blocked}; entered=${entered}; held=${held}; phase=${state.phase}` };
+  });
+
+  test('P021: mission failure is terminal and preserves a reason', () => {
+    const state = createCampaignState('M5');
+    startCampaignMission(state);
+    const failed = failCampaignMission(state, 'player destroyed');
+    const blocked = !recordCampaignClear(state, 10) && !isCampaignMissionComplete(state);
+    return { passed: failed && state.phase === 'failed' && state.failureReason === 'player destroyed' && blocked, detail: `failed=${failed}; phase=${state.phase}; reason=${state.failureReason}; progress=${state.progress}` };
   });
 
   return results;
