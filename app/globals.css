@@ -25,6 +25,10 @@ canvas {
 .menu-panel h1 { margin: 8px 0 18px; color: #39ff14; font-size: clamp(32px, 8vw, 58px); letter-spacing: .08em; }
 .eyebrow { color: #00e5ff; font-size: 12px; letter-spacing: .12em; }
 .menu-copy, .result-line { color: #b9c5c8; line-height: 1.6; margin-bottom: 24px; }
+.help-grid { display: grid; gap: 8px; margin: 8px 0 18px; }
+.help-grid p { display: grid; gap: 3px; padding: 9px 10px; border-left: 2px solid rgba(0,229,255,.6); background: rgba(0,229,255,.05); color: #c9d5d8; font-size: 11px; line-height: 1.4; }
+.help-grid strong { color: #39ff14; font-size: 10px; letter-spacing: .1em; }
+.help-grid span { color: #b9c5c8; }
 .menu-button { width: 100%; min-height: 48px; margin-top: 10px; padding: 12px 16px; border: 1px solid #39ff14; background: rgba(57,255,20,.12); color: #f2fff0; font: inherit; font-weight: 700; letter-spacing: .06em; text-align: left; cursor: pointer; transition: background .15s, transform .15s, border-color .15s; }
 .menu-button:hover:not(:disabled), .menu-button:focus-visible:not(:disabled) { background: rgba(57,255,20,.26); transform: translateX(4px); outline: none; }
 .menu-button.secondary { border-color: rgba(0,229,255,.55); background: rgba(0,229,255,.07); color: #d5faff; }

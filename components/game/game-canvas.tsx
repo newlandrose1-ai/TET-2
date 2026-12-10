@@ -96,6 +96,7 @@ export default function GameCanvas() {
   const [screen, setScreen] = useState<Screen>('menu');
   const [selfTestResults, setSelfTestResults] = useState<TestResult[] | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [touchMode, setTouchMode] = useState(false);
   const [audioSettings, setAudioSettingsState] = useState(SFX.getAudioSettings());
   const [hapticsEnabled, setHapticsState] = useState(isHapticsEnabled());
@@ -151,7 +152,7 @@ export default function GameCanvas() {
       const { canvasW, canvasH, dpr, mouseX, mouseY, settings } = gs;
       Object.assign(gs, createInitialState(canvasW, canvasH, false));
       gs.settings = settings; gs.dpr = dpr; gs.mouseX = mouseX; gs.mouseY = mouseY;
-      statsSavedRef.current = false; setSettingsOpen(false); setFeedbackSettings(settings); changeScreen('playing'); SFX.unlockAudio();
+    statsSavedRef.current = false; setSettingsOpen(false); setHelpOpen(false); setFeedbackSettings(settings); changeScreen('playing'); SFX.unlockAudio();
     };
     const pause = () => {
       if (screenRef.current === 'playing') changeScreen('paused');
@@ -199,9 +200,9 @@ export default function GameCanvas() {
       current.settings = feedbackSettings;
     }
     statsSavedRef.current = false;
-    SFX.unlockAudio(); haptics.light(); changeScreen('playing');
+    SFX.unlockAudio(); haptics.light(); setHelpOpen(false); changeScreen('playing');
   };
-  const goMenu = () => { changeScreen('menu'); setSettingsOpen(false); };
+  const goMenu = () => { changeScreen('menu'); setSettingsOpen(false); setHelpOpen(false); };
   const applyAudio = (next: Partial<typeof audioSettings>) => {
     const merged = { ...audioSettings, ...next }; setAudioSettingsState(merged); SFX.setAudioSettings(merged);
   };
@@ -217,7 +218,7 @@ export default function GameCanvas() {
     Object.assign(current, createInitialState(current.canvasW, current.canvasH, false));
     current.settings = feedbackSettings;
     statsSavedRef.current = false;
-    changeScreen('playing');
+    setHelpOpen(false); changeScreen('playing');
   };
 
   if (selfTestResults) {
@@ -239,12 +240,23 @@ export default function GameCanvas() {
         <label className="setting-row"><span>SCREEN SHAKE</span><select value={feedbackSettings.shakeScale} onChange={(e) => updateFeedback({ shakeScale: Number(e.target.value) })}><option value="1">FULL</option><option value="0.5">REDUCED</option><option value="0">OFF</option></select></label>
         <label className="setting-row"><span>FLASH EFFECTS</span><input type="checkbox" checked={feedbackSettings.flashes} onChange={(e) => updateFeedback({ flashes: e.target.checked })} /></label>
         <OverlayButton secondary onClick={() => setSettingsOpen(false)}>BACK</OverlayButton>
+      </> : helpOpen ? <>
+        <div className="eyebrow">FIELD BRIEFING</div><h1>HOW TO PLAY</h1>
+        <div className="help-grid">
+          <p><strong>DRIVE</strong><span>WASD or the direction pad</span></p>
+          <p><strong>AIM</strong><span>Mouse or the right-side aim pad</span></p>
+          <p><strong>WEAPONS</strong><span>Left click cannon · right click shotgun</span></p>
+          <p><strong>ABILITIES</strong><span>Space dash · Shift long dash · Q blade · F melee · G grapple</span></p>
+          <p><strong>BITE LOOP</strong><span>E Chew or Devour when a valid target is marked</span></p>
+          <p><strong>RECOVER</strong><span>Pause with Escape or P. Retry after a hull loss.</span></p>
+        </div>
+        <OverlayButton secondary onClick={() => setHelpOpen(false)}>BACK</OverlayButton>
       </> : screen === 'menu' ? <>
         <div className="eyebrow">GREY FILTER // TANK EAT TANK</div><h1>HUNGRY</h1><p className="menu-copy">Drive the Bulwark through the Toxic Causeway. Earn the bite. Eat the specialist. Leave nothing moving.</p>
-        <OverlayButton onClick={startMission}>START MISSION 01</OverlayButton><OverlayButton secondary onClick={() => setSettingsOpen(true)}>SETTINGS</OverlayButton><OverlayButton secondary disabled onClick={() => {}}>GADGETS <span>REVIEW GATE</span></OverlayButton><OverlayButton secondary disabled onClick={() => {}}>MISSIONS 02–05 <span>LOCKED</span></OverlayButton>
+        <OverlayButton onClick={startMission}>START MISSION 01</OverlayButton><OverlayButton secondary onClick={() => setHelpOpen(true)}>HOW TO PLAY</OverlayButton><OverlayButton secondary onClick={() => setSettingsOpen(true)}>SETTINGS</OverlayButton><OverlayButton secondary disabled onClick={() => {}}>GADGETS <span>REVIEW GATE</span></OverlayButton><OverlayButton secondary disabled onClick={() => {}}>MISSIONS 02–05 <span>LOCKED</span></OverlayButton>
         <p className="menu-foot">WASD / touch to drive · mouse / aim pad to aim · R to restart · ESC to pause</p>
       </> : screen === 'paused' ? <>
-        <div className="eyebrow">RUN SUSPENDED</div><h1>PAUSED</h1><OverlayButton onClick={() => changeScreen('playing')}>RESUME</OverlayButton><OverlayButton secondary onClick={() => setSettingsOpen(true)}>SETTINGS</OverlayButton><OverlayButton secondary onClick={resetRun}>RESTART RUN</OverlayButton><OverlayButton secondary onClick={goMenu}>EXIT TO MENU</OverlayButton>
+        <div className="eyebrow">RUN SUSPENDED</div><h1>PAUSED</h1><OverlayButton onClick={() => changeScreen('playing')}>RESUME</OverlayButton><OverlayButton secondary onClick={() => setHelpOpen(true)}>HOW TO PLAY</OverlayButton><OverlayButton secondary onClick={() => setSettingsOpen(true)}>SETTINGS</OverlayButton><OverlayButton secondary onClick={resetRun}>RESTART RUN</OverlayButton><OverlayButton secondary onClick={goMenu}>EXIT TO MENU</OverlayButton>
       </> : <>
         <div className="eyebrow">{result.outcome === 'victory' ? 'RUN COMPLETE' : 'HULL LOST'}</div><h1>{result.outcome === 'victory' ? 'MISSION CLEAR' : 'DESTROYED'}</h1><p className="result-line">WAVE {result.wave} / {CONFIG.WAVES.length} · {result.kills} KILLS · {result.time.toFixed(1)}s</p><OverlayButton onClick={resetRun}>RETRY MISSION</OverlayButton><OverlayButton secondary onClick={goMenu}>RETURN TO MENU</OverlayButton><OverlayButton secondary onClick={() => setSettingsOpen(true)}>SETTINGS</OverlayButton>
       </>}
