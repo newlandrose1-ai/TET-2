@@ -16,6 +16,7 @@ import {
 import * as SFX from './audio';
 import { haptics } from './haptics';
 import { isHeld, bindLabel } from './bindings';
+import { shotgunCapacityForRig, type RuntimeRigId } from './rigs';
 import { AI_LOS_INTERVAL, aiMoveDirection, chooseEnemyAiState, updateLastKnownPosition } from './ai';
 import {
   liveSmartCover, chipCover, explodeAt, shotgunBlast, rubbleAt, rubbleSpeedMult,
@@ -52,6 +53,7 @@ function circleRectOverlap(cx: number, cy: number, cr: number, rx: number, ry: n
 // Game State
 // ============================================================
 export interface GameState {
+  rigId: RuntimeRigId;
   player: Player;
   enemies: Enemy[];
   projectiles: Projectile[];
@@ -161,12 +163,15 @@ export function emptyBuffer(): InputBuffer {
 // ============================================================
 // Create initial state
 // ============================================================
-export function createInitialState(canvasW: number, canvasH: number, selfTest: boolean = false): GameState {
+export function createInitialState(canvasW: number, canvasH: number, selfTest: boolean = false, rigId: RuntimeRigId = 'bulwark'): GameState {
   _eid = 0;
   resetIdCounter();
   const start = getPlayerStart();
+  const shotgunCapacity = shotgunCapacityForRig(rigId, CONFIG.SHOTGUN_SHELLS);
   return {
+    rigId,
     player: {
+      rigId,
       x: start.x, y: CONFIG.ARENA_HEIGHT + 100, // starts off-screen for entry
       hullAngle: -Math.PI / 2, // facing up
       turretAngle: -Math.PI / 2,
@@ -183,7 +188,7 @@ export function createInitialState(canvasW: number, canvasH: number, selfTest: b
       bladeCooldown: 0, bladeActive: false,
       chewActive: false, chewTimer: 0, chewTarget: null, chewChargesSpent: 0,
       devourCharges: 0, bloodlust: 0,
-      shells: CONFIG.SHOTGUN_SHELLS, shotgunCooldown: 0, shotgunReload: 0,
+      shells: shotgunCapacity, shotgunCapacity, shotgunCooldown: 0, shotgunReload: 0,
       stunTimer: 0, lastFireTime: -999, grappleCooldown: 0, dashRubbleHit: false,
       invulnerable: false, alive: true, score: 0,
       radius: CONFIG.PLAYER_RADIUS, flashTimer: 0,
@@ -953,13 +958,13 @@ function updatePlayer(gs: GameState, dt: number) {
   // SHOTGUN_RELOAD_PER_SHELL until full; firing is available as soon as one shell is loaded.
   if (p.shells <= 0 && p.shotgunReload <= 0) p.shotgunReload = CONFIG.SHOTGUN_RELOAD_PER_SHELL;
   if (p.shotgunReload > 0) {
-    if (p.shells >= CONFIG.SHOTGUN_SHELLS) p.shotgunReload = 0;
+    if (p.shells >= p.shotgunCapacity) p.shotgunReload = 0;
     else {
       p.shotgunReload -= dt;
       if (p.shotgunReload <= 0) {
         p.shells++;
         SFX.playShellLoad();
-        p.shotgunReload = p.shells < CONFIG.SHOTGUN_SHELLS ? CONFIG.SHOTGUN_RELOAD_PER_SHELL : 0;
+        p.shotgunReload = p.shells < p.shotgunCapacity ? CONFIG.SHOTGUN_RELOAD_PER_SHELL : 0;
       }
     }
   }
@@ -1508,7 +1513,7 @@ function finishDevour(gs: GameState, t: Enemy | undefined) {
   }
   // Reward: full health + enough Scrap to refill the 4-shell shotgun
   p.health = p.maxHealth;
-  p.shells = CONFIG.SHOTGUN_SHELLS;
+  p.shells = p.shotgunCapacity;
   gs.stats.devours++;
   p.invulnerable = false;
   addFloatingText(gs, p.x, p.y - 50, 'DEVOURED! FULL HEALTH', CONFIG.DEVOUR_COLOR);
@@ -2003,7 +2008,7 @@ function updateScraps(gs: GameState) {
       gs.player.score += CONFIG.SCRAP_SCORE;
       gs.stats.scrapCollected++;
       // Stage 2: Scrap reloads shotgun shells (never Chew or Devour charges)
-      gs.player.shells = Math.min(CONFIG.SHOTGUN_SHELLS, gs.player.shells + CONFIG.SCRAP_SHELLS_PER_PICKUP);
+      gs.player.shells = Math.min(gs.player.shotgunCapacity, gs.player.shells + CONFIG.SCRAP_SHELLS_PER_PICKUP);
       // Scrap does NOT award charges - this is enforced by simply not calling awardDashKill
     }
   }

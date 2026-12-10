@@ -1022,7 +1022,7 @@ function drawHUD(ctx: CanvasRenderingContext2D, gs: GameState) {
   ctx.fillStyle = CONFIG.HUD_TEXT_COLOR;
   ctx.font = 'bold 11px monospace';
   ctx.fillText('SHELLS:', hudX, shY + 10);
-  for (let i = 0; i < CONFIG.SHOTGUN_SHELLS; i++) {
+  for (let i = 0; i < p.shotgunCapacity; i++) {
     ctx.fillStyle = i < p.shells ? CONFIG.SHOTGUN_COLOR : '#444';
     ctx.fillRect(hudX + 60 + i * 16, shY, 10, 14);
   }

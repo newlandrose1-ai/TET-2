@@ -2,6 +2,7 @@
 // Game entity types
 // ============================================================
 import type { EnemyType } from './config';
+import type { RuntimeRigId } from './rigs';
 
 export interface Vec2 {
   x: number;
@@ -9,6 +10,7 @@ export interface Vec2 {
 }
 
 export interface Player {
+  rigId: RuntimeRigId;
   x: number;
   y: number;
   hullAngle: number;
@@ -53,6 +55,7 @@ export interface Player {
   bloodlust: number;
   // shotgun (Stage 2)
   shells: number;
+  shotgunCapacity: number;
   shotgunCooldown: number;
   shotgunReload: number; // >0 = shell-by-shell reload in progress (s until next shell)
   // Stage 3: cover / grapple

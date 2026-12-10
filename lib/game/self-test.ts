@@ -62,6 +62,7 @@ import {
 } from './launchFlow';
 import { balanceLabAudit, runBalanceLab } from './balanceLab';
 import { hasInventedRuntimeRoute, mvpIntegrationAudit, MVP_SYSTEM_INTEGRATIONS } from './mvpIntegrationAudit';
+import { CANON_ENEMIES, CANON_RIGS, canonRegistryIssues, canonRuntimeClaims } from './canonRegistry';
 
 function clampN(v: number, a: number, b: number) { return v < a ? a : v > b ? b : v; }
 
@@ -1310,6 +1311,34 @@ export function runSelfTests(): TestResult[] {
 
   test('P028: integration audit does not invent absent MenuFX, Godot, or Unity runtime routes', () => {
     return { passed: !hasInventedRuntimeRoute(), detail: `invented route=${hasInventedRuntimeRoute()}` };
+  });
+
+  test('Stage 1: Director canon registry contains the three playable rigs', () => {
+    const ids = CANON_RIGS.map(rig => rig.id);
+    const locked = CANON_RIGS.every(rig => rig.rosterStatus === 'LOCKED');
+    return { passed: ids.join(',') === 'bulwark,wulf,ace' && locked, detail: `rigs=${ids.join(',')}; locked=${locked}` };
+  });
+
+  test('Stage 1: Director canon registry contains Foundry and Vertex enemy concepts', () => {
+    const foundry = CANON_ENEMIES.filter(enemy => enemy.faction === 'FOUNDRY').length;
+    const vertex = CANON_ENEMIES.filter(enemy => enemy.faction === 'VERTEX').length;
+    const tierRules = CANON_ENEMIES.every(enemy => enemy.tier === 1 ? !enemy.devourable : enemy.tier === 2 ? enemy.devourable : !enemy.devourable);
+    return { passed: foundry === 6 && vertex === 5 && tierRules, detail: `foundry=${foundry}; vertex=${vertex}; tier rules=${tierRules}` };
+  });
+
+  test('Stage 1: canon registry audit has no structural issues', () => {
+    const issues = canonRegistryIssues();
+    return { passed: issues.length === 0, detail: `issues=${issues.join('|') || 'none'}; claims=${canonRuntimeClaims().length}` };
+  });
+
+  test('Stage 2A: Wulf live loadout starts with baseline +2 shotgun shells', () => {
+    const wulf = createInitialState(1280, 720, true, 'wulf');
+    const bulwark = createInitialState(1280, 720, true, 'bulwark');
+    const passed = wulf.rigId === 'wulf' && wulf.player.rigId === 'wulf'
+      && wulf.player.shotgunCapacity === CONFIG.SHOTGUN_SHELLS + 2
+      && wulf.player.shells === wulf.player.shotgunCapacity
+      && bulwark.player.shotgunCapacity === CONFIG.SHOTGUN_SHELLS;
+    return { passed, detail: `Wulf=${wulf.player.shells}/${wulf.player.shotgunCapacity}; Bulwark=${bulwark.player.shells}/${bulwark.player.shotgunCapacity}` };
   });
 
   return results;
